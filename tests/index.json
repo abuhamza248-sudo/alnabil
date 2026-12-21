@@ -1,0 +1,92 @@
+[
+ {
+  "id": "qudrat-units",
+  "title": "اختبارات أقسام الطلاب بترتيب الوحدات",
+  "section": "qudrat",
+  "cat": "شامل لفظي",
+  "icon": "📚",
+  "color": "#0F2F55",
+  "count": 1591,
+  "units": 142
+ },
+ {
+  "id": "qudrat-tanazor",
+  "title": "التناظر اللفظي",
+  "section": "qudrat",
+  "cat": "تناظر لفظي",
+  "icon": "🔗",
+  "color": "#DD4245",
+  "count": 396,
+  "units": 12
+ },
+ {
+  "id": "qudrat-ikmal",
+  "title": "إكمال الجمل",
+  "section": "qudrat",
+  "cat": "إكمال الجمل",
+  "icon": "✍️",
+  "color": "#1F78C1",
+  "count": 230,
+  "units": 9
+ },
+ {
+  "id": "qudrat-khata",
+  "title": "الخطأ السياقي",
+  "section": "qudrat",
+  "cat": "الخطأ السياقي",
+  "icon": "🔍",
+  "color": "#F5C242",
+  "count": 248,
+  "units": 9
+ },
+ {
+  "id": "qudrat-shaz",
+  "title": "المفردة الشاذة",
+  "section": "qudrat",
+  "cat": "المفردة الشاذة",
+  "icon": "🧩",
+  "color": "#2E8B45",
+  "count": 68,
+  "units": 3
+ },
+ {
+  "id": "qudrat-istiab",
+  "title": "استيعاب المقروء (حسب الموضوع)",
+  "section": "qudrat",
+  "cat": "استيعاب المقروء",
+  "icon": "📖",
+  "color": "#8E5BD0",
+  "count": 652,
+  "units": 37
+ },
+ {
+  "id": "critical-1",
+  "title": "بنك الأسئلة المحاكية — الاختبار الأول",
+  "section": "critical",
+  "cat": "التفكير الناقد",
+  "icon": "🧠",
+  "color": "#DD4245",
+  "count": 55,
+  "units": 11
+ },
+ {
+  "id": "critical-2",
+  "title": "بنك الأسئلة المحاكية — الاختبار الثاني",
+  "section": "critical",
+  "cat": "التفكير الناقد",
+  "icon": "🎯",
+  "color": "#1F78C1",
+  "count": 50,
+  "units": 10
+ },
+ {
+  "id": "critical-3",
+  "title": "بنك الأسئلة المحاكية — الاختبار الثالث",
+  "section": "critical",
+  "cat": "التفكير الناقد",
+  "icon": "⚖️",
+  "color": "#2E8B45",
+  "count": 52,
+  "units": 11
+ }
+]

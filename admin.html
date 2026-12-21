@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة المشرف — النبيل</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/logo-256.webp">
+<meta name="theme-color" content="#0F2F55">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.kpis .tile:last-child{grid-column:span 2}}
+.kpis .tile .v{font-size:28px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 12px}
+.toolbar input,.toolbar select{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-weight:700}
+.tbl{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:14px}
+.tbl th{font-size:12.5px;color:var(--mut);text-align:right;padding:0 10px;font-weight:700}
+.tbl td{background:var(--card);padding:11px 10px;border-block:1px solid var(--line);font-weight:700;vertical-align:middle}
+.tbl td:first-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}
+.tbl td:last-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px}
+.tbl small{display:block;color:var(--mut);font-weight:500;font-size:12px}
+.st{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900}
+.st.ok{background:var(--okbg);color:var(--green)}.st.mid{background:#FFF4D6;color:#9A6B00}.st.no{background:var(--nobg);color:var(--coral)}.st.off{background:var(--soft);color:var(--mut)}
+.mini{height:7px;border-radius:7px;background:var(--soft);overflow:hidden;margin-top:5px;width:110px}.mini i{display:block;height:100%;background:var(--sky)}
+.act{display:flex;gap:6px;flex-wrap:wrap}
+.act button,.act a{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:5px 10px;font-size:12.5px;font-weight:800;text-decoration:none;color:var(--ink)}
+.act .wa{background:#25D366;border-color:#25D366;color:#fff}
+.feed{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto}
+.feed div{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:13.5px;font-weight:700}
+.feed b{margin-inline-start:auto}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+@media(max-width:900px){.two{grid-template-columns:1fr}.tbl thead{display:none}.tbl tr{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;padding:6px}.tbl td{border:0!important;background:none;padding:6px}}
+dialog{border:0;border-radius:24px;padding:24px;width:min(460px,94vw);background:var(--card);color:var(--ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(10,33,64,.55);backdrop-filter:blur(4px)}
+dialog h4{margin:0 0 14px;font-size:19px;font-weight:900}
+dialog label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:10px 0 4px}
+dialog input,dialog textarea,dialog select{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700}
+dialog textarea{min-height:110px;direction:rtl}
+</style>
+</head>
+<body>
+
+<section id="vLock">
+  <div class="aurora"><i></i><i></i><i></i></div><div class="grid-bg"></div>
+  <div class="auth"><form class="auth-card" id="lockForm">
+    <div class="logo"><img class="mark big" src="assets/logo-256.webp" alt="شعار النبيل" width="92" height="92"><div class="t">لوحة المشرف<small>النبيل لمهارات التفكير المنطقي</small></div></div>
+    <h1>متابعة <em>كل الطلاب</em> في مكان واحد</h1>
+    <p class="lead">هذه الصفحة للمعلم فقط.</p>
+    <div class="field"><input id="pass" type="password" placeholder="كلمة مرور المشرف" required></div>
+    <button class="cta">دخول ←</button><div class="msg" id="lockMsg"></div>
+    <div style="text-align:center" id="demoNote"></div>
+  </form></div>
+</section>
+
+<section id="vAdmin" class="hide">
+  <header class="topbar"><div class="in">
+    <div class="logo"><img class="mark" src="assets/logo-96.webp" alt="شعار النبيل" width="48" height="48"><div class="t">لوحة المشرف<small>النبيل</small></div></div>
+    <div class="sp"></div>
+    <button class="ghost" id="refresh">↻ تحديث</button>
+    <button class="ghost" id="out">خروج</button>
+  </div></header>
+  <main class="shell">
+    <div class="hero"><div class="hi" id="today"></div><h2 id="headline">…</h2><span class="quote" id="subline"></span></div>
+    <div class="kpis">
+      <div class="tile"><span class="ic">👥</span><div class="k">طلاب مفعّلون</div><div class="v" id="kAct">–</div></div>
+      <div class="tile"><span class="ic">✅</span><div class="k">أتمّوا خطة اليوم</div><div class="v" id="kMet" style="color:var(--green)">–</div></div>
+      <div class="tile"><span class="ic">⏳</span><div class="k">بدأوا ولم يُتمّوا</div><div class="v" id="kMid" style="color:#C58A00">–</div></div>
+      <div class="tile"><span class="ic">💤</span><div class="k">لم يبدأوا اليوم</div><div class="v" id="kNo" style="color:var(--coral)">–</div></div>
+      <div class="tile"><span class="ic">🎯</span><div class="k">متوسط اليوم</div><div class="v" id="kAvg">–</div></div>
+    </div>
+
+    <div class="toolbar">
+      <h3 class="sec" style="margin:0;flex:1">الطلاب</h3>
+      <input id="q" type="search" placeholder="بحث بالاسم أو الرقم">
+      <select id="f"><option value="">الكل</option><option value="ok">أتمّوا</option><option value="mid">لم يُتمّوا</option><option value="no">لم يبدأوا</option><option value="off">موقوفون</option></select>
+      <button class="btn" style="flex:none;min-width:0;padding:9px 16px" id="addBtn">＋ طالب</button>
+      <button class="btn g" style="flex:none;min-width:0;padding:9px 16px" id="waQueue">واتساب لأولياء الأمور</button>
+    </div>
+    <div class="two">
+      <div><table class="tbl"><thead><tr><th>الطالب</th><th>اليوم</th><th>الالتزام</th><th>المستوى</th><th>إجراءات</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div><h3 class="sec" style="margin-top:0">🔔 آخر الإنجازات</h3><div class="feed" id="feed"></div>
+        <h3 class="sec">⚠️ مهارات تحتاج علاجًا</h3><div class="bars" id="weakAll"></div></div>
+    </div>
+    <div class="footer">نتائج الطلاب تُحفظ في Google Sheet الخاص بك • <span id="mode"></span></div>
+  </main>
+</section>
+
+<dialog id="dPlan"><form method="dialog" id="planForm">
+  <h4 id="planWho">خطة الطالب</h4>
+  <label>عدد الأسئلة المطلوبة يوميًا</label><input name="dailyQuestions" type="number" min="0" max="500" required>
+  <label>النسبة المطلوبة (٪)</label><input name="targetPct" type="number" min="0" max="100" required>
+  <label>محور التركيز</label><input name="focus" placeholder="مثال: التناظر اللفظي">
+  <label>رسالة للطالب</label><input name="note" placeholder="تظهر في لوحته">
+  <label><input type="checkbox" name="all" style="width:auto"> تطبيق هذه الخطة على كل الطلاب المفعّلين</label>
+  <div class="row"><button class="btn l" value="cancel" formnovalidate>إلغاء</button><button class="btn" value="ok">حفظ الخطة</button></div>
+</form></dialog>
+
+<dialog id="dAdd"><form method="dialog" id="addForm">
+  <h4>إضافة طلاب</h4>
+  <label>طالب واحد: الاسم</label><input name="name">
+  <label>جوال الطالب</label><input name="phone" inputmode="numeric" dir="ltr">
+  <label>جوال ولي الأمر</label><input name="parent" inputmode="numeric" dir="ltr">
+  <label>أو عدة طلاب (سطر لكل طالب): الاسم، جوال الطالب، جوال ولي الأمر</label>
+  <textarea name="bulk" placeholder="أحمد محمد، 0551234567، 0559876543"></textarea>
+  <div class="row"><button class="btn l" value="cancel" formnovalidate>إلغاء</button><button class="btn" value="ok">إضافة</button></div>
+</form></dialog>
+
+<script src="assets/config.js"></script>
+<script src="assets/core.js"></script>
+<script>
+let PASS = sessionStorage.getItem('nabil_pass') || '', DATA = null, VIEW = [];
+if (DEMO) $('#demoNote').innerHTML = `<span class="badge-demo">وضع التجربة • كلمة المرور: ${CFG.DEMO_ADMIN_PASS}</span>`;
+
+$('#lockForm').onsubmit = async e => { e.preventDefault(); PASS = $('#pass').value; await load(true); };
+$('#out').onclick = () => { sessionStorage.removeItem('nabil_pass'); location.reload(); };
+$('#refresh').onclick = () => load();
+
+async function load(first) {
+  const r = await api('admin', { pass: PASS, op: 'overview' });
+  if (!r.ok) { $('#lockMsg').className = 'msg err'; $('#lockMsg').textContent = r.error; sessionStorage.removeItem('nabil_pass'); return; }
+  sessionStorage.setItem('nabil_pass', PASS); DATA = r;
+  $('#vLock').classList.add('hide'); $('#vAdmin').classList.remove('hide');
+  build();
+}
+async function op(o) { const r = await api('admin', { pass: PASS, ...o }); if (!r.ok) { toast('⚠️ ' + r.error); return false; } if (r.students) { DATA = r; build(); } else await load(); return true; }
+
+function build() {
+  const today = dayKey();
+  VIEW = DATA.students.map(s => {
+    const res = DATA.results.filter(r => normPhone(r.phone) === s.phone);
+    const S = summarize(res, s.plan);
+    const state = s.status !== 'مفعل' ? 'off' : S.today.met ? 'ok' : S.today.tests ? 'mid' : 'no';
+    const last = res.length ? res[res.length - 1] : null;
+    return { ...s, S, state, last };
+  });
+  const act = VIEW.filter(v => v.state !== 'off');
+  const cnt = k => act.filter(v => v.state === k).length;
+  const tq = act.reduce((a, v) => a + v.S.today.q, 0), tc = act.reduce((a, v) => a + v.S.today.correct, 0);
+  $('#today').textContent = fmtDay(today);
+  $('#kAct').textContent = ar(act.length); $('#kMet').textContent = ar(cnt('ok')); $('#kMid').textContent = ar(cnt('mid')); $('#kNo').textContent = ar(cnt('no'));
+  $('#kAvg').textContent = tq ? ar(Math.round(tc / tq * 100)) + '٪' : '–';
+  $('#headline').textContent = act.length ? `${ar(cnt('ok'))} من ${ar(act.length)} طالبًا أتمّوا خطة اليوم` : 'أضف أول طالب للبدء';
+  $('#subline').textContent = act.length ? `نسبة الالتزام اليوم ${ar(Math.round(cnt('ok') / act.length * 100))}٪` : '';
+  $('#mode').textContent = DEMO ? 'وضع التجربة (بيانات على هذا الجهاز)' : 'متصل بـ Google Sheets';
+  // الخلاصة: الإنجازات
+  const nameOf = p => (DATA.students.find(s => s.phone === normPhone(p)) || {}).name || p;
+  $('#feed').innerHTML = DATA.results.slice(-25).reverse().map(r => `<div><span>${+r.pct >= 70 ? '🟢' : '🔴'}</span><span>${esc(nameOf(r.phone))}<small style="display:block;color:var(--mut);font-weight:500">${esc(r.title)} • ${r.date}</small></span><b>${ar(r.pct)}٪</b></div>`).join('') || '<div class="empty">لا نشاط بعد</div>';
+  // المهارات الضعيفة على مستوى الطلاب
+  const all = summarize(DATA.results, null).cats.slice(0, 5);
+  $('#weakAll').innerHTML = all.map(c => `<div class="bar-row"><span>${esc(c.k)}</span><div class="track"><i style="width:${c.pct}%"></i></div><b>${ar(c.pct)}٪</b></div>`).join('') || '<div class="empty">لا بيانات بعد</div>';
+  table();
+}
+$('#q').oninput = table; $('#f').onchange = table;
+function table() {
+  const q = $('#q').value.trim(), f = $('#f').value;
+  const L = { ok: ['ok', '✅ ملتزم'], mid: ['mid', '⏳ جزئي'], no: ['no', '💤 لم يبدأ'], off: ['off', '⛔ موقوف'] };
+  $('#rows').innerHTML = VIEW.filter(v => (!q || v.name.includes(q) || v.phone.includes(normPhone(q) || q)) && (!f || v.state === f))
+    .sort((a, b) => ['no', 'mid', 'ok', 'off'].indexOf(a.state) - ['no', 'mid', 'ok', 'off'].indexOf(b.state))
+    .map(v => { const P = v.plan, t = v.S.today, w = v.S.cats[0];
+      return `<tr>
+      <td>${esc(v.name)}<small dir="ltr" style="text-align:right">${v.phone}</small></td>
+      <td><span class="st ${L[v.state][0]}">${L[v.state][1]}</span><small>${P ? `${ar(t.q)}/${ar(P.dailyQuestions)} سؤال • ${ar(t.pct)}٪` : 'بلا خطة'}</small>${P ? `<div class="mini"><i style="width:${Math.min(100, t.q / (P.dailyQuestions || 1) * 100)}%"></i></div>` : ''}</td>
+      <td>🔥 ${ar(v.S.streak)}<small>${v.last ? 'آخر نشاط ' + v.last.date : 'لا نشاط'}</small></td>
+      <td>${v.S.questions ? ar(v.S.avg) + '٪' : '–'}<small>${w && w.pct < 70 ? 'ضعف: ' + esc(w.k) : ''}</small></td>
+      <td><div class="act">
+        <button data-a="plan" data-p="${v.phone}">📋 خطة</button>
+        ${v.parent ? `<a class="wa" target="_blank" rel="noopener" href="${waLink(v)}">واتساب</a>` : ''}
+        <button data-a="toggle" data-p="${v.phone}">${v.status === 'مفعل' ? 'إيقاف' : 'تفعيل'}</button>
+      </div></td></tr>`; }).join('') || '<tr><td colspan="5"><div class="empty">لا يوجد طلاب في هذا التصنيف</div></td></tr>';
+}
+function waText(v) {
+  const t = v.S.today, P = v.plan, first = v.name;
+  const sign = `\n\n${CFG.TEACHER} — منصة ${CFG.BRAND}`;
+  if (v.state === 'ok') return `السلام عليكم ولي أمر الطالب ${first} 🌟\nنبشّركم أن ابنكم أتمّ خطة التدريب اليومية: ${t.q} سؤالًا بنسبة ${t.pct}٪.\nسلسلة الالتزام: ${v.S.streak} يوم. بارك الله فيه.` + sign;
+  if (v.state === 'mid') return `السلام عليكم ولي أمر الطالب ${first}\nبدأ ابنكم تدريب اليوم لكنه لم يُتمّ الخطة بعد: ${t.q} من ${P?.dailyQuestions || '-'} سؤال بنسبة ${t.pct}٪.\nنأمل تشجيعه على الإكمال قبل نهاية اليوم.` + sign;
+  return `السلام عليكم ولي أمر الطالب ${first}\nنفيدكم أن ابنكم لم يبدأ خطة التدريب اليومية اليوم${P ? ` (${P.dailyQuestions} سؤالًا)` : ''}.\nنرجو متابعته وتشجيعه، فالانتظام سرّ التفوق.` + sign;
+}
+const waLink = v => `https://wa.me/${intlPhone(v.parent)}?text=${encodeURIComponent(waText(v))}`;
+
+/* إرسال سريع لأولياء الأمور واحدًا تلو الآخر */
+$('#waQueue').onclick = () => {
+  const list = VIEW.filter(v => v.state !== 'off' && v.parent);
+  if (!list.length) return toast('لا يوجد أرقام أولياء أمور');
+  let i = 0;
+  const d = document.createElement('dialog');
+  const step = () => { if (i >= list.length) { d.close(); d.remove(); toast('✅ انتهت قائمة الإرسال'); return; }
+    const v = list[i]; d.innerHTML = `<h4>رسالة ${ar(i + 1)} من ${ar(list.length)}</h4><p style="font-weight:800">${esc(v.name)}</p><div class="why" style="white-space:pre-line">${esc(waText(v))}</div>
+    <div class="row"><button class="btn l" id="wSkip">تخطي</button><a class="btn g" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" id="wGo" href="${waLink(v)}">إرسال ←</a></div><button class="ghost" id="wEnd" style="margin-top:10px;width:100%">إغلاق</button>`;
+    $('#wSkip', d).onclick = () => { i++; step(); }; $('#wGo', d).onclick = () => setTimeout(() => { i++; step(); }, 400); $('#wEnd', d).onclick = () => { d.close(); d.remove(); }; };
+  document.body.append(d); step(); d.showModal();
+};
+
+$('#rows').onclick = async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const v = VIEW.find(x => x.phone === b.dataset.p);
+  if (b.dataset.a === 'toggle') { await op({ op: 'setStatus', phone: v.phone, status: v.status === 'مفعل' ? 'موقوف' : 'مفعل' }); toast('تم التحديث'); }
+  if (b.dataset.a === 'plan') {
+    const F = $('#planForm'), P = v.plan || { dailyQuestions: 20, targetPct: 70, focus: '', note: '' };
+    $('#planWho').textContent = 'خطة: ' + v.name; F.dataset.p = v.phone;
+    ['dailyQuestions', 'targetPct', 'focus', 'note'].forEach(k => F[k].value = P[k] ?? ''); F.all.checked = false;
+    $('#dPlan').showModal();
+  }
+};
+$('#dPlan').onclose = async () => {
+  if ($('#dPlan').returnValue !== 'ok') return;
+  const F = $('#planForm'), plan = { dailyQuestions: +F.dailyQuestions.value, targetPct: +F.targetPct.value, focus: F.focus.value, note: F.note.value };
+  const who = F.all.checked ? VIEW.filter(v => v.status === 'مفعل').map(v => v.phone) : [F.dataset.p];
+  for (const p of who) await op({ op: 'setPlan', phone: p, ...plan });
+  toast(`✅ حُفظت الخطة لـ ${ar(who.length)} طالب`);
+};
+$('#addBtn').onclick = () => { $('#addForm').reset(); $('#dAdd').showModal(); };
+$('#dAdd').onclose = async () => {
+  if ($('#dAdd').returnValue !== 'ok') return;
+  const F = $('#addForm'), list = [];
+  if (F.name.value && F.phone.value) list.push([F.name.value, F.phone.value, F.parent.value]);
+  F.bulk.value.split('\n').map(l => l.split(/[,،\t]/).map(s => s.trim())).filter(a => a[0] && a[1]).forEach(a => list.push(a));
+  let ok = 0;
+  for (const [name, phone, parent] of list) {
+    if (!/^05\d{8}$/.test(normPhone(phone))) { toast('رقم غير صحيح: ' + phone); continue; }
+    if (await op({ op: 'addStudent', name, phone: normPhone(phone), parent: normPhone(parent || '') })) ok++;
+  }
+  if (ok) toast(`✅ أُضيف ${ar(ok)} طالب`);
+};
+
+if (PASS) load();
+</script>
+</body>
+</html>

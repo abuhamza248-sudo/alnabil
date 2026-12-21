@@ -1,0 +1,150 @@
+/* ===== منصة النبيل — النواة المشتركة ===== */
+const CFG = window.NABIL_CONFIG || {};
+const DEMO = !CFG.API;
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+
+/* توحيد رقم الجوال السعودي إلى صيغة 05xxxxxxxx */
+function normPhone(p) {
+  let d = String(p || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+  if (d.startsWith('00966')) d = d.slice(5);
+  else if (d.startsWith('966')) d = d.slice(3);
+  if (d.length === 9 && d[0] === '5') d = '0' + d;
+  return d;
+}
+const intlPhone = p => { const d = normPhone(p); return d.startsWith('05') ? '966' + d.slice(1) : d; };
+
+/* تاريخ اليوم بتوقيت الرياض */
+function dayKey(d = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(d);
+}
+function prevDay(k) { const d = new Date(k + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
+const fmtDay = k => new Intl.DateTimeFormat('ar-SA', { weekday: 'long', day: 'numeric', month: 'long', calendar: 'gregory' }).format(new Date(k + 'T12:00:00Z'));
+
+const SECTIONS = { qudrat: 'القدرات', critical: 'التفكير الناقد', tahsili: 'التحصيلي' };
+
+/* ===== حساب الإنجاز (نفس منطق السكربت في جوجل) ===== */
+function dayStats(results, k) {
+  const r = results.filter(x => x.date === k);
+  const q = r.reduce((a, x) => a + +x.total, 0), c = r.reduce((a, x) => a + +x.correct, 0);
+  return { tests: r.length, q, correct: c, pct: q ? Math.round(c / q * 100) : 0 };
+}
+function metPlan(st, plan) {
+  if (!plan || !+plan.dailyQuestions) return st.tests > 0;
+  return st.q >= +plan.dailyQuestions && st.pct >= (+plan.targetPct || 0);
+}
+function streakOf(results, plan, today = dayKey()) {
+  let n = 0, k = today;
+  if (!metPlan(dayStats(results, k), plan)) k = prevDay(k); // اليوم لم يكتمل بعد: لا يكسر السلسلة
+  while (metPlan(dayStats(results, k), plan)) { n++; k = prevDay(k); }
+  return n;
+}
+function summarize(results, plan) {
+  const today = dayKey();
+  const t = dayStats(results, today);
+  const q = results.reduce((a, x) => a + +x.total, 0), c = results.reduce((a, x) => a + +x.correct, 0);
+  const byCat = {};
+  results.forEach(x => { const k = x.cat || x.title; (byCat[k] ||= { q: 0, c: 0 }); byCat[k].q += +x.total; byCat[k].c += +x.correct; });
+  const best = {};
+  results.forEach(x => { best[x.testId] = Math.max(best[x.testId] || 0, +x.pct); });
+  return {
+    today: { ...t, met: metPlan(t, plan) },
+    streak: streakOf(results, plan, today),
+    tests: results.length, questions: q, avg: q ? Math.round(c / q * 100) : 0,
+    cats: Object.entries(byCat).map(([k, v]) => ({ k, pct: Math.round(v.c / v.q * 100), q: v.q })).sort((a, b) => a.pct - b.pct),
+    best, days: new Set(results.map(x => x.date)).size
+  };
+}
+
+/* ===== وضع التجربة: يحاكي جوجل شيت داخل المتصفح ===== */
+const DemoDB = {
+  get() {
+    let db = JSON.parse(localStorage.getItem('nabil_demo') || 'null');
+    if (!db) {
+      db = { students: [{ phone: CFG.DEMO_PHONE, name: 'طالب تجريبي', parent: '0500000001', status: 'مفعل', level: 'متوسط' }],
+        plans: { [CFG.DEMO_PHONE]: { dailyQuestions: 20, targetPct: 70, focus: 'التناظر اللفظي', note: 'ركز على العلاقة قبل الخيارات' } },
+        results: [] };
+      localStorage.setItem('nabil_demo', JSON.stringify(db));
+    }
+    return db;
+  },
+  set(db) { localStorage.setItem('nabil_demo', JSON.stringify(db)); },
+  pack(db, phone) {
+    const s = db.students.find(x => x.phone === phone);
+    if (!s || s.status !== 'مفعل') return { ok: false, error: s ? 'حسابك موقوف مؤقتًا. تواصل مع المعلم.' : 'هذا الرقم غير مسجل في المنصة. تواصل مع المعلم لتفعيل حسابك.' };
+    const results = db.results.filter(r => r.phone === phone);
+    return { ok: true, student: s, plan: db.plans[phone] || null, results };
+  }
+};
+const Demo = {
+  login({ phone }) { return DemoDB.pack(DemoDB.get(), phone); },
+  submit(d) {
+    const db = DemoDB.get();
+    const before = DemoDB.pack(db, d.phone); if (!before.ok) return before;
+    const wasMet = metPlan(dayStats(before.results, dayKey()), before.plan);
+    db.results.push({ ts: Date.now(), date: dayKey(), phone: d.phone, name: before.student.name, testId: d.testId, title: d.title, section: d.section, cat: d.cat, total: d.total, correct: d.correct, pct: d.pct, seconds: d.seconds });
+    DemoDB.set(db);
+    const after = DemoDB.pack(db, d.phone);
+    after.justMet = !wasMet && metPlan(dayStats(after.results, dayKey()), after.plan);
+    return after;
+  },
+  admin(d) {
+    if (d.pass !== CFG.DEMO_ADMIN_PASS) return { ok: false, error: 'كلمة المرور غير صحيحة' };
+    const db = DemoDB.get();
+    if (d.op === 'addStudent') {
+      const p = normPhone(d.phone);
+      if (db.students.some(x => x.phone === p)) return { ok: false, error: 'الرقم مسجل مسبقًا' };
+      db.students.push({ phone: p, name: d.name, parent: normPhone(d.parent), status: 'مفعل', level: d.level || '' });
+    } else if (d.op === 'setStatus') {
+      const s = db.students.find(x => x.phone === d.phone); if (s) s.status = d.status;
+    } else if (d.op === 'setPlan') {
+      db.plans[d.phone] = { dailyQuestions: +d.dailyQuestions, targetPct: +d.targetPct, focus: d.focus, note: d.note };
+    }
+    DemoDB.set(db);
+    return { ok: true, date: dayKey(), students: db.students.map(s => ({ ...s, plan: db.plans[s.phone] || null })), results: db.results };
+  }
+};
+
+/* ===== الاتصال بالخادم ===== */
+async function api(action, data = {}) {
+  if (DEMO) { await new Promise(r => setTimeout(r, 250)); return Demo[action](data); }
+  try {
+    const r = await fetch(CFG.API, { method: 'POST', body: JSON.stringify({ action, ...data }) });
+    return await r.json();
+  } catch (e) {
+    return { ok: false, error: 'تعذر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مرة أخرى.', offline: true };
+  }
+}
+
+/* طابور النتائج غير المرسلة (عند انقطاع النت) */
+const Outbox = {
+  all: () => JSON.parse(localStorage.getItem('nabil_outbox') || '[]'),
+  push(x) { const a = Outbox.all(); a.push(x); localStorage.setItem('nabil_outbox', JSON.stringify(a)); },
+  async flush() {
+    const a = Outbox.all(); if (!a.length || DEMO) return;
+    const left = [];
+    for (const x of a) { const r = await api('submit', x); if (!r.ok && r.offline) left.push(x); }
+    localStorage.setItem('nabil_outbox', JSON.stringify(left));
+  }
+};
+
+/* ===== واجهة ===== */
+function toast(t, ms = 3000) {
+  let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.append(el); }
+  el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), ms);
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const c = document.createElement('canvas'); c.className = 'confetti'; document.body.append(c);
+  const x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#DD4245', '#F5C242', '#1F78C1', '#2E8B45', '#fff'];
+  const ps = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 16, vy: Math.random() * -14 - 4, s: Math.random() * 7 + 4, c: cols[Math.random() * 5 | 0], r: Math.random() * 6 }));
+  let f = 0; (function loop() {
+    x.clearRect(0, 0, c.width, c.height);
+    ps.forEach(p => { p.vy += .45; p.x += p.vx; p.y += p.vy; p.r += .1; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (++f < 150) requestAnimationFrame(loop); else c.remove();
+  })();
+}

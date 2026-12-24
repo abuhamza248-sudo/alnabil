@@ -6,7 +6,7 @@
   "cat": "شامل لفظي",
   "icon": "📚",
   "color": "#0F2F55",
-  "count": 1591,
+  "count": 1593,
   "units": 142
  },
  {
@@ -17,7 +17,7 @@
   "icon": "🔗",
   "color": "#DD4245",
   "count": 396,
-  "units": 12
+  "units": 24
  },
  {
   "id": "qudrat-ikmal",
@@ -26,8 +26,8 @@
   "cat": "إكمال الجمل",
   "icon": "✍️",
   "color": "#1F78C1",
-  "count": 230,
-  "units": 9
+  "count": 229,
+  "units": 15
  },
  {
   "id": "qudrat-khata",
@@ -37,7 +37,7 @@
   "icon": "🔍",
   "color": "#F5C242",
   "count": 248,
-  "units": 9
+  "units": 16
  },
  {
   "id": "qudrat-shaz",
@@ -47,17 +47,17 @@
   "icon": "🧩",
   "color": "#2E8B45",
   "count": 68,
-  "units": 3
+  "units": 4
  },
  {
   "id": "qudrat-istiab",
-  "title": "استيعاب المقروء (حسب الموضوع)",
+  "title": "استيعاب المقروء",
   "section": "qudrat",
   "cat": "استيعاب المقروء",
   "icon": "📖",
   "color": "#8E5BD0",
   "count": 652,
-  "units": 37
+  "units": 39
  },
  {
   "id": "critical-1",

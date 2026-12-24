@@ -40,6 +40,8 @@ dialog h4{margin:0 0 14px;font-size:19px;font-weight:900}
 dialog label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:10px 0 4px}
 dialog input,dialog textarea,dialog select{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700}
 dialog textarea{min-height:110px;direction:rtl}
+.rep{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
+.rep summary{cursor:pointer;font-weight:800}.rep pre{white-space:pre-wrap;font:inherit;font-size:13.5px;margin:8px 0;max-height:240px;overflow:auto}
 </style>
 </head>
 <body>
@@ -78,6 +80,7 @@ dialog textarea{min-height:110px;direction:rtl}
       <input id="q" type="search" placeholder="بحث بالاسم أو الرقم">
       <select id="f"><option value="">الكل</option><option value="ok">أتمّوا</option><option value="mid">لم يُتمّوا</option><option value="no">لم يبدأوا</option><option value="off">موقوفون</option></select>
       <button class="btn" style="flex:none;min-width:0;padding:9px 16px" id="addBtn">＋ طالب</button>
+      <button class="btn n" style="flex:none;min-width:0;padding:9px 16px" id="repBtn">📨 تقارير أمس</button>
       <button class="btn g" style="flex:none;min-width:0;padding:9px 16px" id="waQueue">واتساب لأولياء الأمور</button>
     </div>
     <div class="two">
@@ -88,6 +91,13 @@ dialog textarea{min-height:110px;direction:rtl}
     <div class="footer">نتائج الطلاب تُحفظ في Google Sheet الخاص بك • <span id="mode"></span></div>
   </main>
 </section>
+
+<dialog id="dRep">
+  <h4>التقارير اليومية</h4>
+  <label for="repDate">اليوم</label><input type="date" id="repDate">
+  <div id="repList"></div>
+  <button class="ghost" id="repEnd" style="margin-top:14px;width:100%">إغلاق</button>
+</dialog>
 
 <dialog id="dPlan"><form method="dialog" id="planForm">
   <h4 id="planWho">خطة الطالب</h4>
@@ -193,6 +203,31 @@ $('#waQueue').onclick = () => {
     $('#wSkip', d).onclick = () => { i++; step(); }; $('#wGo', d).onclick = () => setTimeout(() => { i++; step(); }, 400); $('#wEnd', d).onclick = () => { d.close(); d.remove(); }; };
   document.body.append(d); step(); d.showModal();
 };
+
+/* تقارير اليوم السابق: تُفتح في واتساب ويختار المعلم الجروب */
+async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
+async function loadReports() {
+  const box = $('#repList'), day = $('#repDate').value; box.innerHTML = '<div class="empty">جارٍ تجهيز التقارير…</div>';
+  const r = await api('admin', { pass: PASS, op: 'reports', date: day });
+  if (day !== $('#repDate').value) return; // غيّر المعلم التاريخ أثناء التحميل
+  if (!r.ok || !r.reports) { box.innerHTML = `<div class="empty">${esc(r.error || 'حدّث سكربت جوجل أولًا لتعمل التقارير')}</div>`; return; }
+  const L = [{ name: '📊 التقرير المجمع (لك وحدك)', text: r.summary, all: true }, ...r.reports], ic = { ok: '✅', mid: '⏳', no: '💤' };
+  box.innerHTML = L.map((x, i) => `<details class="rep"><summary>${x.all ? '' : ic[x.state] + ' '}${esc(x.name)} <span data-d="${i}"></span></summary><pre>${esc(x.text)}</pre></details>
+    <div class="act" style="margin-top:6px">${x.all ? '' : `<button class="wa" data-w="${i}">إرسال للجروب</button>`}<button data-c="${i}">نسخ</button></div>`).join('');
+  box.onclick = async e => {
+    const w = e.target.closest('[data-w]'), c = e.target.closest('[data-c]'); if (!w && !c) return;
+    const i = +(w ? w.dataset.w : c.dataset.c), t = L[i].text;
+    if (c) return toast(await copyText(t) ? '✅ نُسخ التقرير' : 'تعذر النسخ، افتح التقرير وانسخه يدويًا');
+    const url = 'https://wa.me/?text=' + encodeURIComponent(t);
+    if (url.length <= 8000) open(url, '_blank', 'noopener');
+    else if (navigator.share) { try { await navigator.share({ text: t }); } catch { return; } }
+    else { toast(await copyText(t) ? 'التقرير طويل: نُسخ، الصقه في الجروب' : 'التقرير طويل: افتحه وانسخه يدويًا', 5000); }
+    $(`[data-d="${i}"]`, box).textContent = '📤';
+  };
+}
+$('#repBtn').onclick = () => { $('#repDate').value = prevDay(dayKey()); $('#repDate').max = dayKey(); $('#dRep').showModal(); loadReports(); };
+$('#repDate').onchange = loadReports;
+$('#repEnd').onclick = () => $('#dRep').close();
 
 $('#rows').onclick = async e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;

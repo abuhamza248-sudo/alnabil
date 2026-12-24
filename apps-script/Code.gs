@@ -10,11 +10,12 @@
  */
 
 const TZ = 'Asia/Riyadh';
-const SH = { students: 'الطلاب', plans: 'الخطط', results: 'النتائج', daily: 'الالتزام اليومي', settings: 'الإعدادات' };
+const SH = { students: 'الطلاب', plans: 'الخطط', results: 'النتائج', mistakes: 'الأخطاء', daily: 'الالتزام اليومي', settings: 'الإعدادات' };
 const HEAD = {
   students: ['الاسم', 'جوال الطالب', 'جوال ولي الأمر', 'الحالة', 'المستوى', 'ملاحظات', 'تاريخ الإضافة'],
   plans: ['جوال الطالب', 'الاسم', 'أسئلة يوميًا', 'النسبة المطلوبة', 'محور التركيز', 'رسالة للطالب', 'آخر تعديل'],
   results: ['الوقت', 'التاريخ', 'جوال الطالب', 'الاسم', 'معرف الاختبار', 'الاختبار', 'القسم', 'المهارة', 'عدد الأسئلة', 'الصحيح', 'النسبة', 'المدة (ث)', 'تفاصيل'],
+  mistakes: ['الوقت', 'التاريخ', 'جوال الطالب', 'الاسم', 'نوع السؤال', 'السؤال', 'اختيار الطالب', 'الإجابة الصحيحة', 'السبب', 'النتيجة', 'الاختبار', 'رمز السؤال', 'بيانات السؤال'],
   daily: ['التاريخ', 'جوال الطالب', 'الاسم', 'الأسئلة', 'النسبة', 'المطلوب', 'الحالة', 'سلسلة الالتزام'],
   settings: ['المفتاح', 'القيمة', 'شرح']
 };
@@ -24,6 +25,7 @@ const DEFAULT_SETTINGS = [
   ['TG_TOKEN', '', 'توكن بوت تيليجرام (اختياري) لإشعاراتك'],
   ['TG_CHAT', '', 'رقم محادثتك في تيليجرام (يُملأ تلقائيًا، انظر الدليل)'],
   ['CHECK_HOUR', '21', 'ساعة المراجعة الليلية (0-23)'],
+  ['REPORT_HOUR', '7', 'ساعة تقارير الصباح عن اليوم السابق (0-23)، ثم شغّل setup بعد تغييرها'],
   ['ULTRAMSG_INSTANCE', '', 'اختياري: لإرسال واتساب تلقائي لأولياء الأمور (خدمة مدفوعة)'],
   ['ULTRAMSG_TOKEN', '', 'اختياري: توكن UltraMsg'],
   ['AUTO_PARENT', 'لا', 'نعم = إرسال تلقائي لولي الأمر كل ليلة (يتطلب UltraMsg)']
@@ -33,16 +35,16 @@ const DEFAULT_SETTINGS = [
 function setup() {
   const ss = SpreadsheetApp.getActive();
   Object.keys(SH).forEach(k => {
-    let s = ss.getSheetByName(SH[k]);
-    if (!s) s = ss.insertSheet(SH[k]);
-    if (s.getLastRow() === 0) {
-      s.appendRow(HEAD[k]);
-      s.getRange(1, 1, 1, HEAD[k].length).setFontWeight('bold').setBackground('#0F2F55').setFontColor('#ffffff');
-      s.setFrozenRows(1); s.setRightToLeft(true);
-    }
+    const s = ss.getSheetByName(SH[k]) || ss.insertSheet(SH[k]);
+    if (s.getLastRow() === 0) initSheet(s, k);
   });
   const st = ss.getSheetByName(SH.settings);
   if (st.getLastRow() === 1) st.getRange(2, 1, DEFAULT_SETTINGS.length, 3).setValues(DEFAULT_SETTINGS);
+  else { // تحديث نسخة قديمة: أضف الإعدادات الجديدة فقط دون لمس قيمك
+    const have = rows('settings').map(x => String(x[0]));
+    DEFAULT_SETTINGS.filter(x => have.indexOf(x[0]) < 0).forEach(x => st.appendRow(x));
+  }
+  _cfg = null;
   // أعمدة الجوال نصية حتى لا يضيع الصفر
   ss.getSheetByName(SH.students).getRange('B:C').setNumberFormat('@');
   ss.getSheetByName(SH.plans).getRange('A:A').setNumberFormat('@');
@@ -53,21 +55,34 @@ function setup() {
   installTrigger();
   SpreadsheetApp.getUi && Logger.log('تم الإعداد ✅ كلمة مرور المشرف في ورقة الإعدادات');
 }
+function initSheet(s, k) {
+  s.appendRow(HEAD[k]);
+  s.getRange(1, 1, 1, HEAD[k].length).setFontWeight('bold').setBackground('#0F2F55').setFontColor('#ffffff');
+  s.setFrozenRows(1); s.setRightToLeft(true);
+  if (k === 'mistakes') s.getRange('B:M').setNumberFormat('@');
+}
 function installTrigger() {
-  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'nightlyCheck') ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(t => { if (['nightlyCheck', 'morningReport'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('nightlyCheck').timeBased().atHour(+cfg('CHECK_HOUR') || 21).everyDays(1).inTimezone(TZ).create();
+  const h = cfg('REPORT_HOUR');
+  ScriptApp.newTrigger('morningReport').timeBased().atHour(h === '' || isNaN(+h) ? 7 : +h).nearMinute(0).everyDays(1).inTimezone(TZ).create();
 }
 
 /* ================= أدوات ================= */
 const today = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
 function prevDay(k) { const d = new Date(k + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
+function addDays(k, n) { const d = new Date(k + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function normPhone(p) {
   let d = String(p || '').replace(/\D/g, '');
   if (d.indexOf('00966') === 0) d = d.slice(5); else if (d.indexOf('966') === 0) d = d.slice(3);
   if (d.length === 9 && d[0] === '5') d = '0' + d;
   return d;
 }
-function sheet(k) { return SpreadsheetApp.getActive().getSheetByName(SH[k]); }
+function sheet(k) {
+  const ss = SpreadsheetApp.getActive(); let s = ss.getSheetByName(SH[k]);
+  if (!s) { s = ss.insertSheet(SH[k]); initSheet(s, k); }
+  return s;
+}
 function rows(k) { const s = sheet(k); const n = s.getLastRow(); return n < 2 ? [] : s.getRange(2, 1, n - 1, HEAD[k].length).getValues(); }
 let _cfg = null;
 function cfg(key) {
@@ -107,12 +122,66 @@ function streakOf(res, plan, k) {
   return n;
 }
 
+/* ================= سجل الأخطاء =================
+ * كل خطأ يُضاف سطرًا ولا يُحذف. المراجعة بعد يوم، ثم ٣ أيام، ثم ٧ أيام للتثبيت.
+ * إجابتان صحيحتان في موعدهما = «صُحّح»، وأي خطأ جديد في السؤال يعيده من البداية. */
+const WRONG = 'خطأ', FIXED = 'أجاب صحيحًا';
+const KIND_ORDER = ['تناظر لفظي', 'إكمال الجمل', 'الخطأ السياقي', 'المفردة الشاذة', 'استيعاب المقروء'];
+const txt = (v, n) => String(v == null ? '' : v).slice(0, n).replace(/^\s*[=+]/, ' $&'); // يمنع تفسير النص كمعادلة
+function getEvents(phone) {
+  const s = sheet('mistakes'), n = s.getLastRow(); if (n < 2) return [];
+  return s.getRange(2, 2, n - 1, 11).getValues().map((r, i) => ({ row: i + 2, date: fmtDate(r[0]), phone: normPhone(r[1]), kind: String(r[3]), q: String(r[4]), chose: String(r[5]), right: String(r[6]), why: String(r[7]), wrong: r[8] === WRONG, h: String(r[10]) }))
+    .filter(e => !phone || e.phone === phone);
+}
+/** يحوّل أحداث طالب واحد إلى حالة كل سؤال */
+function missState(events) {
+  const m = {};
+  events.forEach(e => {
+    let x = m[e.h];
+    if (e.wrong) {
+      if (!x) x = m[e.h] = { h: e.h, n: 0, okDays: [] };
+      x.n++; x.lvl = 0; x.last = e.date; x.due = addDays(e.date, 1); x.row = e.row;
+      x.kind = e.kind; x.q = e.q; x.chose = e.chose; x.right = e.right; x.why = e.why;
+    } else if (x && x.lvl < 3 && e.date >= x.due) {
+      x.lvl++; x.okDays.push(e.date); x.due = addDays(e.date, x.lvl === 1 ? 3 : 7);
+    }
+  });
+  return Object.keys(m).map(h => m[h]);
+}
+const isOpen = x => x.lvl < 2;
+function missCounts(phone) {
+  const ev = getEvents(phone), L = missState(ev), k = today();
+  return { v: ev.length, all: L.length, open: L.filter(isOpen).length, due: L.filter(x => x.lvl < 3 && x.due <= k).length };
+}
+function mistakes(d) {
+  const p = pack(normPhone(d.phone)); if (!p.ok) return p;
+  const ev = getEvents(p.student.phone), L = missState(ev);
+  const data = L.length ? sheet('mistakes').getRange(1, 13, sheet('mistakes').getLastRow(), 1).getValues() : [];
+  const items = L.map(x => {
+    let q = null; try { q = JSON.parse(data[x.row - 1][0]); } catch (e) {}
+    return { h: x.h, kind: x.kind, n: x.n, lvl: x.lvl, last: x.last, due: x.due, chose: x.chose, q: q };
+  }).filter(x => x.q && Array.isArray(x.q.o));
+  return { ok: true, v: ev.length, items: items };
+}
+function saveMistakes(d, phone, name, k) {
+  const now = new Date(), title = txt(d.title, 200), out = [];
+  (Array.isArray(d.miss) ? d.miss : []).slice(0, 500).forEach(m => {
+    if (!m || !m.h || !m.q || !Array.isArray(m.q.o)) return;
+    const q = m.q, data = JSON.stringify(q); if (data.length > 20000) return;
+    const text = (q.pt ? '(نص: ' + q.pt + ') ' : '') + (q.s || String(q.t || '').replace(/\[[^\]]*\]/g, '……'));
+    out.push([now, k, phone, name, txt(m.kind, 60), txt(text, 1500), txt(m.chose, 500), txt(q.o[q.c], 500), txt(q.x, 1500), WRONG, title, txt(m.h, 40), data]);
+  });
+  (Array.isArray(d.fix) ? d.fix : []).slice(0, 500).forEach(h => out.push([now, k, phone, name, '', '', '', '', '', FIXED, title, txt(h, 40), '']));
+  if (out.length) { const s = sheet('mistakes'); s.getRange(s.getLastRow() + 1, 1, out.length, out[0].length).setValues(out); }
+}
+
 /* ================= واجهة المنصة ================= */
 function doGet() { return out({ ok: true, name: 'Nabil API' }); }
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
-    if (d.action === 'login') return out(pack(normPhone(d.phone)));
+    if (d.action === 'login') { const p = pack(normPhone(d.phone)); if (p.ok) p.miss = missCounts(p.student.phone); return out(p); }
+    if (d.action === 'mistakes') return out(mistakes(d));
     if (d.action === 'submit') return out(submit(d));
     if (d.action === 'admin') return out(admin(d));
     return out({ ok: false, error: 'طلب غير معروف' });
@@ -133,7 +202,9 @@ function submit(d) {
     const total = Math.max(0, Math.min(500, +d.total || 0)), correct = Math.max(0, Math.min(total, +d.correct || 0));
     const pct = total ? Math.round(correct / total * 100) : 0;
     sheet('results').appendRow([new Date(), k, phone, before.student.name, String(d.testId || ''), String(d.title || ''), String(d.section || ''), String(d.cat || ''), total, correct, pct, +d.seconds || 0, String(d.detail || '').slice(0, 500)]);
+    saveMistakes(d, phone, before.student.name, k);
     const after = pack(phone);
+    after.miss = missCounts(phone);
     const st = dayStats(after.results, k);
     after.justMet = !wasMet && metPlan(st, after.plan);
     if (after.justMet) tg('✅ ' + after.student.name + ' أتمّ خطة اليوم\n' + st.q + ' سؤالًا بنسبة ' + st.pct + '٪ • سلسلة الالتزام: ' + streakOf(after.results, after.plan, k) + ' يوم');
@@ -144,6 +215,7 @@ function submit(d) {
 /* ================= المشرف ================= */
 function admin(d) {
   if (!d.pass || d.pass !== cfg('ADMIN_PASS')) { Utilities.sleep(800); return { ok: false, error: 'كلمة المرور غير صحيحة' }; }
+  if (d.op === 'reports') return Object.assign({ ok: true }, buildReports(/^\d{4}-\d\d-\d\d$/.test(d.date) ? d.date : prevDay(today())));
   if (d.op === 'addStudent') {
     const p = normPhone(d.phone);
     if (!/^05\d{8}$/.test(p)) return { ok: false, error: 'رقم غير صحيح' };
@@ -186,10 +258,76 @@ function parentMsg(name, state, st, P, streak) {
   return 'السلام عليكم ولي أمر الطالب ' + name + '\nلم يبدأ ابنكم خطة التدريب اليوم. نرجو متابعته وتشجيعه.' + sign;
 }
 
+/* ================= تقارير الصباح (عن اليوم السابق) ================= */
+function morningReport() {
+  const R = buildReports(prevDay(today()));
+  R.reports.forEach(x => { tg(x.text); Utilities.sleep(1100); }); // حد تيليجرام: رسالة في الثانية
+  tg(R.summary);
+}
+const PRAISE = {
+  full: ['ما شاء الله! علامة كاملة 👑 هكذا يكون الإتقان.', 'أداء بلا خطأ واحد 🏆 نفخر بك.', 'ممتاز ممتاز! كل إجاباتك صحيحة 🌟'],
+  ok: ['ما شاء الله تبارك الله! أنجزت واجبك كاملًا 🌟', 'بطل! التزامك اليوم هو تفوقك غدًا 💪', 'أحسنت! خطوة ثابتة نحو الدرجة التي تتمناها 🚀', 'رائع! المداومة سر النجاح، وأنت على الطريق 🌿', 'بارك الله فيك! إنجاز يستحق الفخر 🏅'],
+  mid: ['بداية طيبة 👍 بقي القليل لتكمل واجبك.', 'أحسنت أنك بدأت 🌱 وننتظر منك الإكمال اليوم.', 'خطوة جيدة، وأنت قادر على أكثر منها 💪'],
+  no: ['افتقدناك أمس 🌱 واليوم فرصة جديدة.', 'لم نرَ إنجازك أمس، وننتظرك اليوم بهمة 💪', 'عشر دقائق اليوم تصنع فرقًا كبيرًا ⏳ ابدأ الآن.']
+};
+function dayName(k) {
+  const d = new Date(k + 'T12:00:00Z');
+  return ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getUTCDay()] + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1);
+}
+function pick(list, seed) { let n = 0; for (let i = 0; i < seed.length; i++) n = (n * 31 + seed.charCodeAt(i)) % 9973; return list[n % list.length]; }
+function groupByKind(list) {
+  const g = {}; list.forEach(x => (g[x.kind] = g[x.kind] || []).push(x));
+  const at = k => { const i = KIND_ORDER.indexOf(k); return i < 0 ? 99 : i; };
+  return Object.keys(g).sort((a, b) => at(a) - at(b)).map(k => ({ kind: k, list: g[k] }));
+}
+function buildReports(k) {
+  const plans = getPlans(), res = getResults(), ev = getEvents().filter(e => e.date <= k);
+  const by = { ok: [], mid: [], no: [] }, reports = [], shared = {}, kinds = {};
+  getStudents().filter(s => s.status === 'مفعل').forEach(s => {
+    const P = plans[s.phone], mine = res.filter(r => r.phone === s.phone && r.date <= k), st = dayStats(mine, k), bad = st.q - st.correct;
+    const state = metPlan(st, P) ? 'ok' : st.tests ? 'mid' : 'no';
+    const my = ev.filter(e => e.phone === s.phone), L = missState(my), last = {};
+    my.filter(e => e.date === k && e.wrong).forEach(e => last[e.h] = e); // السؤال المكرر في اليوم يظهر مرة واحدة
+    const wrong = Object.keys(last).map(h => last[h]);
+    wrong.forEach(e => { kinds[e.kind] = (kinds[e.kind] || 0) + 1; (shared[e.h] = shared[e.h] || { e: e, names: [] }).names.push(s.name); });
+
+    const T = ['📋 تقرير ' + dayName(k), 'الطالب: ' + s.name, '', pick(PRAISE[state === 'ok' && !bad ? 'full' : state], s.phone + k)];
+    if (st.tests) {
+      T.push('', 'حل ' + st.q + ' سؤالًا' + (P && P.dailyQuestions ? ' (المطلوب ' + P.dailyQuestions + ')' : ''), '✅ صحيح: ' + st.correct, '❌ خطأ: ' + bad, '🎯 النسبة: ' + st.pct + '٪' + (P && P.targetPct ? ' (المطلوب ' + P.targetPct + '٪)' : ''));
+      const n = streakOf(mine, P, k); if (state === 'ok' && n > 1) T.push('🔥 أيام الالتزام المتتالية: ' + n);
+    } else if (P && P.dailyQuestions) T.push('', 'المطلوب يوميًا: ' + P.dailyQuestions + ' سؤالًا');
+    const again = L.filter(x => x.okDays.indexOf(k) >= 0).length, left = L.filter(isOpen).length;
+    if (again) T.push('🔁 راجع أخطاءه السابقة وأصاب في: ' + again);
+    if (wrong.length) {
+      T.push('', '📌 الأخطاء حسب نوع السؤال');
+      groupByKind(wrong).forEach(g => {
+        T.push('', '▪️ ' + g.kind + ' (' + g.list.length + ')');
+        g.list.forEach((e, i) => { T.push((i + 1) + ') ' + e.q.trim(), 'اختار: ' + e.chose.trim() + ' ❌', 'الصحيح: ' + e.right.trim() + ' ✅'); if (e.why.trim()) T.push('💡 ' + e.why.trim()); });
+      });
+    }
+    if (left) T.push('', '📚 في «أخطائي» بالمنصة ' + left + ' سؤال ينتظر المراجعة.');
+    T.push('', cfg('TEACHER') + ' — منصة النبيل');
+    reports.push({ phone: s.phone, name: s.name, state: state, text: T.join('\n') });
+    by[state].push('• ' + s.name + (st.tests ? ': ' + st.q + ' سؤال، ✅ ' + st.correct + ' ❌ ' + bad + ' (' + st.pct + '٪)' : ''));
+  });
+  const S = ['📊 التقرير المجمع — ' + dayName(k)];
+  [['ok', '✅ أنجزوا الواجب'], ['mid', '⏳ لم يكملوا'], ['no', '💤 لم يبدأوا']].forEach(x => S.push('', x[1] + ' (' + by[x[0]].length + ')', by[x[0]].join('\n') || '—'));
+  const ks = Object.keys(kinds).sort((a, b) => kinds[b] - kinds[a]);
+  if (ks.length) S.push('', '📌 الأخطاء حسب النوع', ks.map(x => '• ' + x + ': ' + kinds[x]).join('\n'));
+  const top = Object.keys(shared).map(h => shared[h]).filter(x => x.names.length > 1).sort((a, b) => b.names.length - a.names.length).slice(0, 5);
+  if (top.length) { S.push('', '🔎 أسئلة أخطأ فيها أكثر من طالب (الأولى بالشرح)'); top.forEach((x, i) => S.push((i + 1) + ') ' + x.e.q.trim(), 'الصحيح: ' + x.e.right.trim(), 'أخطأ فيه ' + x.names.length + ': ' + x.names.join('، '))); }
+  return { date: k, reports: reports, summary: S.join('\n') };
+}
+
 /* ================= الإشعارات ================= */
 function tg(text) {
   const t = cfg('TG_TOKEN'), c = cfg('TG_CHAT'); if (!t || !c) return;
-  try { UrlFetchApp.fetch('https://api.telegram.org/bot' + t + '/sendMessage', { method: 'post', payload: { chat_id: c, text: text }, muteHttpExceptions: true }); } catch (e) {}
+  // حد الرسالة في تيليجرام ٤٠٩٦ حرفًا: التقرير الطويل يُقسّم عند نهاية سطر
+  const parts = ['']; String(text).split('\n').forEach(l => { const i = parts.length - 1; if (parts[i].length + l.length > 3900) parts.push(l); else parts[i] += (parts[i] ? '\n' : '') + l; });
+  parts.forEach((p, i) => {
+    if (i) Utilities.sleep(1100);
+    try { UrlFetchApp.fetch('https://api.telegram.org/bot' + t + '/sendMessage', { method: 'post', payload: { chat_id: c, text: p }, muteHttpExceptions: true }); } catch (e) {}
+  });
 }
 function whatsapp(phone, text) {
   const i = cfg('ULTRAMSG_INSTANCE'), t = cfg('ULTRAMSG_TOKEN'); if (!i || !t) return;

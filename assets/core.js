@@ -47,7 +47,7 @@ function summarize(results, plan) {
   const t = dayStats(results, today);
   const q = results.reduce((a, x) => a + +x.total, 0), c = results.reduce((a, x) => a + +x.correct, 0);
   const byCat = {};
-  results.forEach(x => { const k = x.cat || x.title; (byCat[k] ||= { q: 0, c: 0 }); byCat[k].q += +x.total; byCat[k].c += +x.correct; });
+  results.filter(x => x.testId !== 'review').forEach(x => { const k = x.cat || x.title; (byCat[k] ||= { q: 0, c: 0 }); byCat[k].q += +x.total; byCat[k].c += +x.correct; });
   const best = {};
   results.forEach(x => { best[x.testId] = Math.max(best[x.testId] || 0, +x.pct); });
   return {
@@ -91,8 +91,10 @@ const Demo = {
     after.justMet = !wasMet && metPlan(dayStats(after.results, dayKey()), after.plan);
     return after;
   },
+  mistakes() { return { ok: false, error: 'سجل الأخطاء يعمل بعد ربط المنصة بجوجل شيت' }; },
   admin(d) {
     if (d.pass !== CFG.DEMO_ADMIN_PASS) return { ok: false, error: 'كلمة المرور غير صحيحة' };
+    if (d.op === 'reports') return { ok: false, error: 'التقارير تعمل بعد ربط المنصة بجوجل شيت' };
     const db = DemoDB.get();
     if (d.op === 'addStudent') {
       const p = normPhone(d.phone);
@@ -107,6 +109,16 @@ const Demo = {
     return { ok: true, date: dayKey(), students: db.students.map(s => ({ ...s, plan: db.plans[s.phone] || null })), results: db.results };
   }
 };
+
+/* رمز ثابت للسؤال من نصه: السؤال نفسه في «الأقسام» أو في اختبار نوعه يُحسب خطأ واحدًا */
+function qHash(q) {
+  const t = [q.k, q.s, q.t, q.e, [...q.o].sort().join('|')].join('¦');
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return 'q' + (b >>> 0).toString(36) + (a >>> 0).toString(36);
+}
 
 /* ===== الاتصال بالخادم ===== */
 async function api(action, data = {}) {

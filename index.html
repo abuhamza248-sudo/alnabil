@@ -60,11 +60,21 @@
       <div class="tile wide"><div class="k" style="margin-bottom:10px">آخر المحاولات</div><div class="log" id="log"></div></div>
     </div>
 
+    <button class="mine" id="openMiss"><span class="emo">📒</span><span class="nm">أخطائي<small id="missSub"></small></span><b id="missN">٠</b></button>
+
     <h3 class="sec">مكتبة الاختبارات</h3>
     <div class="tabs" id="tabs"><button data-s="qudrat" class="on">القدرات</button><button data-s="critical">التفكير الناقد</button><button data-s="tahsili">التحصيلي</button></div>
     <div class="lib" id="lib"></div>
     <div class="footer" id="foot"></div>
   </main>
+</section>
+
+<!-- ============ أخطائي ============ -->
+<section id="vMiss" class="hide">
+  <header class="topbar"><div class="in">
+    <button class="ghost" id="mBack">→ اللوحة</button><div class="sp"></div><strong style="font-size:15px">أخطائي</strong>
+  </div></header>
+  <main class="quiz" id="mStage"></main>
 </section>
 
 <!-- ============ الاختبار ============ -->
@@ -83,7 +93,7 @@ let ME = null, TESTS = [], TAB = 'qudrat';
 const KINDS = { A: 'تناظر لفظي', C: 'إكمال الجمل', X: 'الخطأ السياقي', O: 'المفردة الشاذة', Q: 'استيعاب المقروء' };
 const LET = ['أ', 'ب', 'ج', 'د', 'هـ'];
 
-function show(id) { ['vLogin', 'vHome', 'vQuiz'].forEach(v => $('#' + v).classList.toggle('hide', v !== id)); scrollTo(0, 0); }
+function show(id) { ['vLogin', 'vHome', 'vQuiz', 'vMiss'].forEach(v => $('#' + v).classList.toggle('hide', v !== id)); scrollTo(0, 0); }
 
 /* ---------- الدخول ---------- */
 $('#teacherName').textContent = CFG.TEACHER || '';
@@ -100,7 +110,7 @@ $('#loginForm').onsubmit = async e => {
   localStorage.setItem('nabil_me', JSON.stringify(r)); ME = r; msg.textContent = '';
   enter();
 };
-$('#logout').onclick = () => { localStorage.removeItem('nabil_me'); ME = null; show('vLogin'); };
+$('#logout').onclick = () => { localStorage.removeItem('nabil_me'); localStorage.removeItem('nabil_miss'); ME = null; show('vLogin'); };
 
 /* ---------- اللوحة ---------- */
 async function enter() {
@@ -132,6 +142,9 @@ function render() {
   $('#cats').innerHTML = S.cats.length ? S.cats.slice(0, 5).map((c, i) => `<div class="bar-row"><span class="${i === 0 && c.pct < 70 ? 'weak' : ''}">${esc(c.k)}</span><div class="track"><i style="width:0" data-w="${c.pct}"></i></div><b>${ar(c.pct)}٪</b></div>`).join('') : '<div class="empty">ابدأ أول اختبار ليظهر مستواك هنا</div>';
   requestAnimationFrame(() => $$('#cats i').forEach(i => i.style.width = i.dataset.w + '%'));
   $('#log').innerHTML = (ME.results || []).slice(-5).reverse().map(r => `<div><span>${esc(r.title)} <em>${r.date}</em></span><b style="color:${r.pct >= 70 ? 'var(--green)' : 'var(--coral)'}">${ar(r.pct)}٪</b></div>`).join('') || '<div class="empty">لا توجد محاولات بعد</div>';
+  const M = ME.miss || { all: 0, open: 0, due: 0 };
+  $('#missN').textContent = ar(M.open);
+  $('#missSub').textContent = M.due ? `${ar(M.due)} سؤال موعد مراجعته اليوم` : M.all ? 'لا مراجعة مستحقة اليوم' : 'أي سؤال تخطئ فيه يُحفظ هنا حسب نوعه';
   $('#foot').innerHTML = `${esc(CFG.BRAND)} ${esc(CFG.TAGLINE)} • ${esc(CFG.TEACHER)}`;
   renderLib();
 }
@@ -146,8 +159,51 @@ function renderLib() {
   $$('#lib .test').forEach(b => b.onclick = () => { const t = TESTS.find(x => x.id === b.dataset.id); if (t && t.soon) return toast('🚧 سيكون هناك محتوى قريبًا'); openTest(b.dataset.id); });
 }
 
+/* ---------- أخطائي: مصنفة حسب نوع السؤال ---------- */
+let MTAB = 'open';
+const qText = q => q.s || String(q.t || '').replace(/\[[^\]]*\]/g, '……');
+$('#mBack').onclick = () => { show('vHome'); render(); };
+$('#openMiss').onclick = async () => {
+  show('vMiss'); MTAB = 'open';
+  // توفير البيانات: لا يُعاد التنزيل إلا إذا تغيّر السجل
+  let c = JSON.parse(localStorage.getItem('nabil_miss') || 'null');
+  if (c && c.phone !== ME.student.phone) c = null;
+  if (!c || c.v !== ME.miss?.v) {
+    $('#mStage').innerHTML = '<div class="empty">جارٍ تحميل أخطائك…</div>';
+    const r = await api('mistakes', { phone: ME.student.phone });
+    if (r.ok) { c = { phone: ME.student.phone, v: r.v, items: r.items }; try { localStorage.setItem('nabil_miss', JSON.stringify(c)); } catch {} }
+    else if (!c) { $('#mStage').innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+    else toast('لا يوجد اتصال: هذه آخر نسخة محفوظة');
+  }
+  drawMiss(c.items);
+};
+function drawMiss(items) {
+  const today = dayKey(), due = items.filter(x => x.lvl < 3 && x.due <= today);
+  const list = items.filter(x => MTAB === 'open' ? x.lvl < 2 : x.lvl >= 2);
+  const order = Object.values(KINDS), at = k => { const i = order.indexOf(k); return i < 0 ? 99 : i; };
+  const kinds = [...new Set(list.map(x => x.kind))].sort((a, b) => at(a) - at(b));
+  const n = t => items.filter(x => t === 'open' ? x.lvl < 2 : x.lvl >= 2).length;
+  $('#mStage').innerHTML = `${due.length ? `<button class="btn g" id="mDue" style="width:100%">🔁 راجع المستحق اليوم (${ar(due.length)})</button>` : ''}
+    <p class="hint">يعود السؤال بعد يوم ثم ٣ أيام. أجب عنه صحيحًا في الموعدين لينتقل إلى «صحّحتها»، ثم يعود مرة أخيرة بعد ٧ أيام للتثبيت.</p>
+    <div class="tabs" id="mTabs"><button data-t="open" class="${MTAB === 'open' ? 'on' : ''}">للمراجعة (${ar(n('open'))})</button><button data-t="done" class="${MTAB === 'done' ? 'on' : ''}">صحّحتها (${ar(n('done'))})</button></div>
+    ${kinds.map(k => { const L = list.filter(x => x.kind === k).sort((a, b) => b.last.localeCompare(a.last)); return `<details class="mk"><summary><span>${esc(k)}</span><b>${ar(L.length)}</b></summary>
+      <button class="btn" data-k="${esc(k)}">تدرّب على أخطاء ${esc(k)}</button>
+      ${L.map(x => `<div class="mi">${x.q.pt ? `<div class="pt">📄 ${esc(x.q.pt)}</div>` : ''}<div>${esc(qText(x.q))}</div>
+        <div class="weak">اخترت: ${esc(x.chose)} ✘</div><div style="color:var(--green)">الصحيح: ${esc(x.q.o[x.q.c])} ✔</div>
+        ${x.q.x ? `<div class="why" style="white-space:pre-line">${esc(x.q.x)}</div>` : ''}<small>${x.n > 1 ? `أخطأت فيه ${ar(x.n)} مرات • ` : ''}${x.lvl > 2 ? 'ثبت عندك 🏅' : x.due <= today ? 'موعد مراجعته اليوم' : 'المراجعة: ' + fmtDay(x.due)}</small></div>`).join('')}</details>`; }).join('')
+      || `<div class="empty" style="margin-top:14px">${MTAB === 'open' ? 'لا أخطاء تنتظر المراجعة 🎉' : 'لم تصحّح أخطاء بعد'}</div>`}`;
+  $$('#mTabs button').forEach(b => b.onclick = () => { MTAB = b.dataset.t; drawMiss(items); });
+  if (due.length) $('#mDue').onclick = () => review(due, 'مراجعة أخطائي');
+  $$('#mStage [data-k]').forEach(b => b.onclick = () => review(list.filter(x => x.kind === b.dataset.k), 'مراجعة أخطائي — ' + b.dataset.k));
+}
+function review(items, name) {
+  T = { id: 'review', section: 'qudrat', cat: 'مراجعة أخطائي' };
+  show('vQuiz'); $('#qTitle').textContent = 'مراجعة أخطائي';
+  start(items.map(x => ({ ...x.q, h: x.h, kind: x.kind, due: x.lvl < 3 && x.due <= dayKey() })), name);
+}
+
 /* ---------- محرك الاختبار ---------- */
-let T, Q, I, score, wrong, t0, timer, kindStat;
+let T, Q, I, score, wrong, fixed, t0, timer, kindStat;
 $('#qBack').onclick = () => { clearInterval(timer); show('vHome'); render(); };
 async function openTest(id) {
   const meta = TESTS.find(t => t.id === id);
@@ -168,7 +224,7 @@ function start(qs, name) {
   T.lastQs = qs;
   // خلط الخيارات في كل محاولة (الإجابة الصحيحة لا تبقى في مكان ثابت)
   qs = qs.map(q => { const idx = q.o.map((_, i) => i).sort(() => Math.random() - .5); return { ...q, o: idx.map(i => q.o[i]), c: idx.indexOf(q.c) }; });
-  Q = qs; I = 0; score = 0; wrong = []; kindStat = {}; T.runName = name; t0 = Date.now();
+  Q = qs; I = 0; score = 0; wrong = []; fixed = []; kindStat = {}; T.runName = name; t0 = Date.now();
   clearInterval(timer); timer = setInterval(() => { const s = (Date.now() - t0) / 1000 | 0; const el = $('#tm'); if (el) el.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }, 1000);
   ask();
 }
@@ -186,9 +242,9 @@ function ask() {
   $$('.op').forEach(b => b.onclick = () => answer(+b.dataset.i));
 }
 function answer(i) {
-  const q = Q[I], ok = i === q.c, k = KINDS[q.k] || T.cat || 'عام';
+  const q = Q[I], ok = i === q.c, k = q.kind || KINDS[q.k] || T.cat || 'عام';
   (kindStat[k] ||= [0, 0]); kindStat[k][1]++;
-  if (ok) { score++; kindStat[k][0]++; } else wrong.push(q);
+  if (ok) { score++; kindStat[k][0]++; if (q.due) fixed.push(q.h); } else wrong.push({ q, kind: k, chose: q.o[i] });
   $$('.op').forEach((b, j) => { b.disabled = true; if (j === q.c) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
   $('#qq').innerHTML = stemHTML(q, true);
   $('#after').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '✔ إجابة صحيحة' : '✘ الإجابة الصحيحة: ' + esc(q.o[q.c])}</div>${q.x ? `<div class="why">${esc(q.x)}</div>` : ''}
@@ -198,12 +254,13 @@ function answer(i) {
 async function finish() {
   clearInterval(timer);
   const pct = Math.round(score / Q.length * 100), seconds = (Date.now() - t0) / 1000 | 0;
-  const payload = { phone: ME.student.phone, testId: T.id, title: T.runName, section: T.section, cat: T.cat || '', total: Q.length, correct: score, pct, seconds, detail: JSON.stringify(kindStat) };
+  const payload = { phone: ME.student.phone, testId: T.id, title: T.runName, section: T.section, cat: T.cat || '', total: Q.length, correct: score, pct, seconds, detail: JSON.stringify(kindStat),
+    miss: wrong.map(({ q: { h, kind, due, ...q }, ...w }) => ({ h: h || qHash(q), ...w, q })), fix: fixed };
   $('#qStage').innerHTML = `<div class="res"><div class="big">${ar(pct)}٪</div><p style="font-weight:800;font-size:18px">${ar(score)} من ${ar(Q.length)} • ${ar(Math.round(seconds / 60))} دقيقة</p>
     <p>${pct >= 90 ? 'ممتاز! أداء متمكن 🌟' : pct >= 70 ? 'أحسنت، واصل 💪' : 'لا بأس، راجع الأخطاء وأعد المحاولة 🔁'}</p>
     <div class="sync" id="sync">⏳ جارٍ حفظ نتيجتك…</div>
     <div class="row"><button class="btn l" id="again">إعادة الاختبار</button><button class="btn n" id="home">العودة للوحة</button></div></div>
-    ${wrong.length ? `<div class="miss"><h4>راجع أخطاءك:</h4>${wrong.map(q => `<div>${esc(q.s || q.t?.replace(/[\[\]]/g, '') || '')} ← <b style="color:var(--green)">${esc(q.o[q.c])}</b></div>`).join('')}</div>` : ''}`;
+    ${wrong.length ? `<div class="miss"><h4>راجع أخطاءك (محفوظة في «أخطائي»):</h4>${wrong.map(({ q, chose }) => `<div>${esc(qText(q))}<br><span class="weak">اخترت: ${esc(chose)}</span> ← <b style="color:var(--green)">${esc(q.o[q.c])}</b></div>`).join('')}</div>` : ''}`;
   $('#again').onclick = () => start(T.lastQs, T.runName); $('#home').onclick = () => $('#qBack').click();
   if (pct >= 90) confetti();
   const r = await api('submit', payload);
@@ -212,7 +269,7 @@ async function finish() {
     $('#sync').textContent = '✅ حُفظت النتيجة وأُرسلت للمعلم';
     if (r.justMet) { confetti(); toast('🎉 أتممت خطة اليوم! وصل إشعار للمعلم', 5000); }
   } else if (r.offline) {
-    Outbox.push(payload); ME.results = [...(ME.results || []), { ...payload, date: dayKey(), ts: Date.now() }];
+    Outbox.push(payload); const { miss, fix, ...lite } = payload; ME.results = [...(ME.results || []), { ...lite, date: dayKey(), ts: Date.now() }];
     $('#sync').textContent = '📶 لا يوجد اتصال: حُفظت النتيجة على جهازك وتُرسل تلقائيًا لاحقًا';
   } else $('#sync').textContent = '⚠️ ' + r.error;
 }

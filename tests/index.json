@@ -6,7 +6,7 @@
   "cat": "شامل لفظي",
   "icon": "📚",
   "color": "#0F2F55",
-  "count": 1593,
+  "count": 1737,
   "units": 142
  },
  {
@@ -16,8 +16,8 @@
   "cat": "تناظر لفظي",
   "icon": "🔗",
   "color": "#DD4245",
-  "count": 396,
-  "units": 24
+  "count": 461,
+  "units": 28
  },
  {
   "id": "qudrat-ikmal",
@@ -26,8 +26,8 @@
   "cat": "إكمال الجمل",
   "icon": "✍️",
   "color": "#1F78C1",
-  "count": 229,
-  "units": 15
+  "count": 257,
+  "units": 16
  },
  {
   "id": "qudrat-khata",
@@ -36,7 +36,7 @@
   "cat": "الخطأ السياقي",
   "icon": "🔍",
   "color": "#F5C242",
-  "count": 248,
+  "count": 261,
   "units": 16
  },
  {
@@ -46,7 +46,7 @@
   "cat": "المفردة الشاذة",
   "icon": "🧩",
   "color": "#2E8B45",
-  "count": 68,
+  "count": 69,
   "units": 4
  },
  {
@@ -56,8 +56,8 @@
   "cat": "استيعاب المقروء",
   "icon": "📖",
   "color": "#8E5BD0",
-  "count": 652,
-  "units": 39
+  "count": 689,
+  "units": 42
  },
  {
   "id": "critical-1",

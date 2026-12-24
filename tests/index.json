@@ -6,7 +6,7 @@
   "cat": "شامل لفظي",
   "icon": "📚",
   "color": "#0F2F55",
-  "count": 1738,
+  "count": 1746,
   "units": 142
  },
  {
@@ -16,7 +16,7 @@
   "cat": "تناظر لفظي",
   "icon": "🔗",
   "color": "#DD4245",
-  "count": 461,
+  "count": 467,
   "units": 28
  },
  {
@@ -26,7 +26,7 @@
   "cat": "إكمال الجمل",
   "icon": "✍️",
   "color": "#1F78C1",
-  "count": 257,
+  "count": 258,
   "units": 16
  },
  {
@@ -36,8 +36,8 @@
   "cat": "الخطأ السياقي",
   "icon": "🔍",
   "color": "#F5C242",
-  "count": 261,
-  "units": 16
+  "count": 262,
+  "units": 17
  },
  {
   "id": "qudrat-shaz",

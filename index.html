@@ -140,10 +140,10 @@ function renderLib() {
   const best = summarize(ME?.results || [], ME?.plan).best;
   const list = TESTS.filter(t => t.section === TAB);
   $('#lib').innerHTML = list.length ? list.map(t => `<button class="test" style="--c:${t.color || 'var(--coral)'}" data-id="${esc(t.id)}">
-    ${best[t.id] != null ? `<span class="best">أفضل: ${ar(best[t.id])}٪</span>` : ''}
-    <span class="emo">${t.icon || '📘'}</span><span class="ttl">${esc(t.title)}</span><span class="meta">${ar(t.count || 0)} سؤال${t.units > 1 ? ' • ' + ar(t.units) + ' وحدة' : ''}</span></button>`).join('')
+    ${t.soon ? '<span class="best" style="background:var(--soft);color:var(--sky)">قريبًا</span>' : (best[t.id] != null ? `<span class="best">أفضل: ${ar(best[t.id])}٪</span>` : '')}
+    <span class="emo">${t.icon || '📘'}</span><span class="ttl">${esc(t.title)}</span><span class="meta">${t.soon ? 'محتوى قريبًا' : ar(t.count || 0) + ' سؤال' + (t.units > 1 ? ' • ' + ar(t.units) + ' وحدة' : '')}</span></button>`).join('')
     : `<div class="empty" style="grid-column:1/-1">قريبًا تُضاف اختبارات ${SECTIONS[TAB]} هنا ✨</div>`;
-  $$('#lib .test').forEach(b => b.onclick = () => openTest(b.dataset.id));
+  $$('#lib .test').forEach(b => b.onclick = () => { const t = TESTS.find(x => x.id === b.dataset.id); if (t && t.soon) return toast('🚧 سيكون هناك محتوى قريبًا'); openTest(b.dataset.id); });
 }
 
 /* ---------- محرك الاختبار ---------- */

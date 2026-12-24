@@ -60,33 +60,25 @@
   "units": 42
  },
  {
-  "id": "critical-1",
-  "title": "بنك الأسئلة المحاكية — الاختبار الأول",
+  "id": "critical-soon",
+  "title": "مهارات التفكير: مهارات اختبار التحصيل المبكر (التفكير الناقد والحصول على المعلومات)",
   "section": "critical",
-  "cat": "التفكير الناقد",
+  "cat": "قريبًا",
   "icon": "🧠",
   "color": "#DD4245",
-  "count": 55,
-  "units": 11
+  "count": 0,
+  "units": 0,
+  "soon": true
  },
  {
-  "id": "critical-2",
-  "title": "بنك الأسئلة المحاكية — الاختبار الثاني",
-  "section": "critical",
-  "cat": "التفكير الناقد",
-  "icon": "🎯",
+  "id": "tahsili-soon",
+  "title": "اختبارات التحصيلي",
+  "section": "tahsili",
+  "cat": "قريبًا",
+  "icon": "🎓",
   "color": "#1F78C1",
-  "count": 50,
-  "units": 10
- },
- {
-  "id": "critical-3",
-  "title": "بنك الأسئلة المحاكية — الاختبار الثالث",
-  "section": "critical",
-  "cat": "التفكير الناقد",
-  "icon": "⚖️",
-  "color": "#2E8B45",
-  "count": 52,
-  "units": 11
+  "count": 0,
+  "units": 0,
+  "soon": true
  }
 ]

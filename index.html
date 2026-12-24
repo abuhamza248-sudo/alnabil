@@ -141,7 +141,8 @@ function render() {
   $('#cats').innerHTML = S.cats.length ? S.cats.slice(0, 5).map((c, i) => `<div class="bar-row"><span class="${i === 0 && c.pct < 70 ? 'weak' : ''}">${esc(c.k)}</span><div class="track"><i style="width:0" data-w="${c.pct}"></i></div><b>${ar(c.pct)}٪</b></div>`).join('') : '<div class="empty">ابدأ أول اختبار ليظهر مستواك هنا</div>';
   requestAnimationFrame(() => $$('#cats i').forEach(i => i.style.width = i.dataset.w + '%'));
   $('#log').innerHTML = (ME.results || []).slice(-5).reverse().map(r => `<div><span>${esc(r.title)} <em>${r.date}</em></span><b style="color:${r.pct >= 70 ? 'var(--green)' : 'var(--coral)'}">${ar(r.pct)}٪</b></div>`).join('') || '<div class="empty">لا توجد محاولات بعد</div>';
-  const M = ME.miss || { all: 0, open: 0, due: 0 };
+  const M = { all: 0, open: 0, due: 0, ...ME.miss };
+  LocalMiss.items().forEach(x => { M.all++; if (x.lvl < 2) M.open++; if (x.lvl < 3 && x.due <= dayKey()) M.due++; });
   $('#missN').textContent = ar(M.open);
   $('#missSub').textContent = M.due ? `${ar(M.due)} سؤال موعد مراجعته اليوم` : M.all ? 'لا مراجعة مستحقة اليوم' : 'أي سؤال تخطئ فيه يُحفظ هنا حسب نوعه';
   $('#foot').innerHTML = `${esc(CFG.BRAND)} ${esc(CFG.TAGLINE)} • ${esc(CFG.TEACHER)}`;
@@ -159,11 +160,34 @@ function renderLib() {
 }
 
 /* ---------- أخطائي: مصنفة حسب نوع السؤال ---------- */
+/* احتياط: إن كان السكربت المنشور قديمًا لا يحفظ الأخطاء (لا يرجع miss) تُحفظ على جهاز الطالب.
+   بعد تحديث السكربت تُحفظ الجديدة في الشيت، وتبقى القديمة ظاهرة من الجهاز. المنطق مطابق لـ missState في السكربت. */
+const LocalMiss = {
+  key: () => 'nabil_ev_' + ME.student.phone,
+  all() { try { return JSON.parse(localStorage.getItem(this.key())) || []; } catch { return []; } },
+  add(miss, fix) {
+    const a = this.all(), date = dayKey(), mine = new Set(a.map(e => e.h));
+    a.push(...miss.map(m => ({ ...m, date })), ...fix.filter(h => mine.has(h)).map(h => ({ h, ok: 1, date })));
+    try { localStorage.setItem(this.key(), JSON.stringify(a)); } catch {}
+  },
+  items() {
+    const plus = (k, n) => { const d = new Date(k + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const m = {}, c = JSON.parse(localStorage.getItem('nabil_miss') || 'null');
+    const server = new Set(c && c.phone === ME.student.phone ? c.items.map(x => x.h) : []);
+    this.all().forEach(e => {
+      const x = m[e.h];
+      if (!e.ok) m[e.h] = { h: e.h, kind: e.kind, q: e.q, chose: e.chose, n: (x?.n || 0) + 1, lvl: 0, last: e.date, due: plus(e.date, 1) };
+      else if (x && x.lvl < 3 && e.date >= x.due) { x.lvl++; x.due = plus(e.date, x.lvl === 1 ? 3 : 7); }
+    });
+    return Object.values(m).filter(x => !server.has(x.h));
+  }
+};
 let MTAB = 'open';
 const qText = q => q.s || String(q.t || '').replace(/\[[^\]]*\]/g, '……');
 $('#mBack').onclick = () => { show('vHome'); render(); };
 $('#openMiss').onclick = async () => {
   show('vMiss'); MTAB = 'open';
+  if (!ME.miss) return drawMiss(LocalMiss.items());
   // توفير البيانات: لا يُعاد التنزيل إلا إذا تغيّر السجل
   let c = JSON.parse(localStorage.getItem('nabil_miss') || 'null');
   if (c && c.phone !== ME.student.phone) c = null;
@@ -174,7 +198,7 @@ $('#openMiss').onclick = async () => {
     else if (!c) { $('#mStage').innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
     else toast('لا يوجد اتصال: هذه آخر نسخة محفوظة');
   }
-  drawMiss(c.items);
+  drawMiss([...c.items, ...LocalMiss.items()]);
 };
 function drawMiss(items) {
   const today = dayKey(), due = items.filter(x => x.lvl < 3 && x.due <= today);
@@ -183,7 +207,7 @@ function drawMiss(items) {
   const kinds = [...new Set(list.map(x => x.kind))].sort((a, b) => at(a) - at(b));
   const n = t => items.filter(x => t === 'open' ? x.lvl < 2 : x.lvl >= 2).length;
   $('#mStage').innerHTML = `${due.length ? `<button class="btn g" id="mDue" style="width:100%">🔁 راجع المستحق اليوم (${ar(due.length)})</button>` : ''}
-    <p class="hint">يعود السؤال بعد يوم ثم ٣ أيام. أجب عنه صحيحًا في الموعدين لينتقل إلى «صحّحتها»، ثم يعود مرة أخيرة بعد ٧ أيام للتثبيت.</p>
+    <p class="hint">يعود السؤال بعد يوم ثم ٣ أيام. أجب عنه صحيحًا في الموعدين لينتقل إلى «صحّحتها»، ثم يعود مرة أخيرة بعد ٧ أيام للتثبيت.${ME.miss ? '' : ' أخطاؤك محفوظة على هذا الجهاز.'}</p>
     <div class="tabs" id="mTabs"><button data-t="open" class="${MTAB === 'open' ? 'on' : ''}">للمراجعة (${ar(n('open'))})</button><button data-t="done" class="${MTAB === 'done' ? 'on' : ''}">صحّحتها (${ar(n('done'))})</button></div>
     ${kinds.map(k => { const L = list.filter(x => x.kind === k).sort((a, b) => b.last.localeCompare(a.last)); return `<details class="mk"><summary><span>${esc(k)}</span><b>${ar(L.length)}</b></summary>
       <button class="btn" data-k="${esc(k)}">تدرّب على أخطاء ${esc(k)}</button>
@@ -263,6 +287,7 @@ async function finish() {
   $('#again').onclick = () => start(T.lastQs, T.runName); $('#home').onclick = () => $('#qBack').click();
   if (pct >= 90) confetti();
   const r = await api('submit', payload);
+  LocalMiss.add((r.ok ? r.miss : ME.miss) ? [] : payload.miss, payload.fix);
   if (r.ok) {
     ME = { ...ME, ...r }; localStorage.setItem('nabil_me', JSON.stringify(ME));
     $('#sync').textContent = '✅ حُفظت النتيجة وأُرسلت للمعلم';

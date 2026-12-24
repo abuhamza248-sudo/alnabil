@@ -142,7 +142,8 @@ h3.sec::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(
 .ops{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 .op{width:100%;text-align:right;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:13px 16px;font-size:17px;font-weight:800;display:flex;gap:12px;align-items:center;transition:.15s}
 .op .l{flex:none;width:30px;height:30px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:14px;color:var(--mut)}
-.op:not(:disabled):hover{border-color:var(--sky);transform:translateX(-3px)}
+/* لا تأثير مرور على الخيارات: يعلق على شاشات اللمس فوق السؤال التالي فيبدو تلميحًا للإجابة */
+.op{-webkit-tap-highlight-color:transparent}
 .op.ok{background:var(--okbg);border-color:var(--green)}.op.ok .l{background:var(--green);color:#fff}
 .op.no{background:var(--nobg);border-color:var(--coral)}.op.no .l{background:var(--coral);color:#fff}
 .op:disabled{cursor:default}

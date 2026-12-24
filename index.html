@@ -8,8 +8,7 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/logo-256.webp">
 <meta name="theme-color" content="#0F2F55">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/readex-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
@@ -212,7 +211,7 @@ async function openTest(id) {
   T = { ...meta, ...T };
   const units = T.units || [{ n: T.title, q: T.questions || T.q }];
   if (units.length === 1) return start(units[0].q, T.title);
-  $('#qStage').innerHTML = `<p style="color:var(--mut);font-weight:700">اختر وحدة، أو حلّ الكل.</p>
+  $('#qStage').innerHTML = `<p style="color:var(--mut);font-weight:500">اختر وحدة، أو حلّ الكل.</p>
     <input class="find" id="uFind" type="search" placeholder="ابحث باسم الوحدة">
     <div class="units" id="uList"></div>`;
   const draw = f => $('#uList').innerHTML = `<button class="unit" data-i="-1"><span class="no" style="background:var(--navy)">★</span><span class="nm">كل الوحدات<span class="ct">${ar(units.reduce((a, u) => a + u.q.length, 0))} سؤال</span></span></button>` +
@@ -256,7 +255,7 @@ async function finish() {
   const pct = Math.round(score / Q.length * 100), seconds = (Date.now() - t0) / 1000 | 0;
   const payload = { phone: ME.student.phone, testId: T.id, title: T.runName, section: T.section, cat: T.cat || '', total: Q.length, correct: score, pct, seconds, detail: JSON.stringify(kindStat),
     miss: wrong.map(({ q: { h, kind, due, ...q }, ...w }) => ({ h: h || qHash(q), ...w, q })), fix: fixed };
-  $('#qStage').innerHTML = `<div class="res"><div class="big">${ar(pct)}٪</div><p style="font-weight:800;font-size:18px">${ar(score)} من ${ar(Q.length)} • ${ar(Math.round(seconds / 60))} دقيقة</p>
+  $('#qStage').innerHTML = `<div class="res"><div class="big">${ar(pct)}٪</div><p style="font-weight:600;font-size:18px">${ar(score)} من ${ar(Q.length)} • ${ar(Math.round(seconds / 60))} دقيقة</p>
     <p>${pct >= 90 ? 'ممتاز! أداء متمكن 🌟' : pct >= 70 ? 'أحسنت، واصل 💪' : 'لا بأس، راجع الأخطاء وأعد المحاولة 🔁'}</p>
     <div class="sync" id="sync">⏳ جارٍ حفظ نتيجتك…</div>
     <div class="row"><button class="btn l" id="again">إعادة الاختبار</button><button class="btn n" id="home">العودة للوحة</button></div></div>

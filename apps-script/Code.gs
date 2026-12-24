@@ -270,6 +270,30 @@ const PRAISE = {
   mid: ['بداية طيبة 👍 بقي القليل لتكمل واجبك.', 'أحسنت أنك بدأت 🌱 وننتظر منك الإكمال اليوم.', 'خطوة جيدة، وأنت قادر على أكثر منها 💪'],
   no: ['افتقدناك أمس 🌱 واليوم فرصة جديدة.', 'لم نرَ إنجازك أمس، وننتظرك اليوم بهمة 💪', 'عشر دقائق اليوم تصنع فرقًا كبيرًا ⏳ ابدأ الآن.']
 };
+/** مقارنة اليوم بما قبله: آخر ٥ أيام تدرّب فيها الطالب، والفرق الأقل من ٣ درجات يُعد ثباتًا */
+const TREND = { up: 'في صعود 📈', down: 'يحتاج دفعة 📉', mixed: 'متذبذب 〰️', steady: 'ثابت ➖', first: 'بداية الرحلة 🌱', none: 'ننتظرك اليوم 🌱' };
+const PARENT = {
+  up: ['ابنكم في تحسن. كلمة فخر منكم اليوم ستدفعه إلى خطوة أعلى.', 'أداؤه يرتفع، وتشجيعكم له أثر كبير في ذلك.'],
+  down: ['تراجع مستواه قليلًا. جلسة هادئة وسؤال لطيف يعيدانه إلى طريقه.', 'يحتاج دعمكم هذه الأيام. تخصيص وقت هادئ للتدريب يساعده كثيرًا.'],
+  mixed: ['مستواه يعلو يومًا وينخفض يومًا. وقت ثابت للتدريب كل يوم يصنع الفرق.', 'قدرته جيدة وينقصها الثبات. ساعدوه على موعد يومي لا يتغير.'],
+  steady: ['مستواه ثابت، وهذا جيد. شجعوه على مراجعة أخطائه ليرتفع أكثر.', 'يحافظ على مستواه. تشجيعكم يساعده على الخطوة التالية.'],
+  first: ['بدأ ابنكم رحلته معنا. متابعتكم في الأيام الأولى تبني العادة.'],
+  none: ['لم يتدرب ابنكم في هذا اليوم. تذكير لطيف منكم يكفي ليعود اليوم.', 'فاته تدريب هذا اليوم. نرجو تشجيعه على العودة، فالانتظام سر التفوق.']
+};
+function trendOf(mine, k) {
+  const all = {}; mine.forEach(r => all[r.date] = 1);
+  const p = Object.keys(all).sort().map(d => dayStats(mine, d).pct);
+  if (!all[k]) return { key: 'none', diff: null, best: false };
+  if (p.length < 2) return { key: 'first', diff: null, best: false };
+  const w = p.slice(-5), d = w.slice(1).map((v, i) => v - w[i]), up = d.some(v => v >= 3), down = d.some(v => v <= -3);
+  return { key: up && down ? 'mixed' : up ? 'up' : down ? 'down' : 'steady', diff: d[d.length - 1], best: p.length > 2 && p[p.length - 1] > Math.max.apply(null, p.slice(0, -1)) };
+}
+function diffText(t) {
+  if (t.key === 'none') return 'لا يوجد تدريب مسجل في هذا اليوم.';
+  if (t.diff === null) return 'أول يوم تدريب له، ومنه نبدأ المقارنة.';
+  const n = Math.abs(t.diff), u = n === 1 ? 'درجة واحدة' : n === 2 ? 'درجتين' : n <= 10 ? n + ' درجات' : n + ' درجة';
+  return t.diff ? (t.diff > 0 ? 'أعلى' : 'أقل') + ' من آخر يوم تدريب بـ ' + u + '.' : 'مثل آخر يوم تدريب تمامًا.';
+}
 function dayName(k) {
   const d = new Date(k + 'T12:00:00Z');
   return ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getUTCDay()] + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1);
@@ -291,13 +315,21 @@ function buildReports(k) {
     const wrong = Object.keys(last).map(h => last[h]);
     wrong.forEach(e => { kinds[e.kind] = (kinds[e.kind] || 0) + 1; (shared[e.h] = shared[e.h] || { e: e, names: [] }).names.push(s.name); });
 
-    const T = ['📋 تقرير ' + dayName(k), 'الطالب: ' + s.name, '', pick(PRAISE[state === 'ok' && !bad ? 'full' : state], s.phone + k)];
+    const need = P ? P.dailyQuestions : 0, low = state === 'mid' && st.q >= need; // أكمل العدد ولم يبلغ النسبة
+    const t = trendOf(mine, k), parent = pick(PARENT[t.key], s.phone + k), kindsToday = groupByKind(wrong).sort((a, b) => b.list.length - a.list.length);
+    const total = mine.reduce((a, r) => a + r.total, 0), all = total ? Math.round(mine.reduce((a, r) => a + r.correct, 0) / total * 100) : null;
+    // المستحق مراجعته في بداية اليوم، وما أصاب فيه منها
+    const dueH = missState(my.filter(e => e.date < k)).filter(x => isOpen(x) && x.due <= k).map(x => x.h);
+    const fixed = L.filter(x => dueH.indexOf(x.h) >= 0 && x.okDays.indexOf(k) >= 0).length;
+    const lowText = 'أكملت العدد، وبقي رفع النسبة إلى ' + (P ? P.targetPct : 0) + '٪.';
+    const T = ['📋 تقرير ' + dayName(k), 'الطالب: ' + s.name, '', low ? lowText : pick(PRAISE[state === 'ok' && !bad ? 'full' : state], s.phone + k)];
     if (st.tests) {
-      T.push('', 'حل ' + st.q + ' سؤالًا' + (P && P.dailyQuestions ? ' (المطلوب ' + P.dailyQuestions + ')' : ''), '✅ صحيح: ' + st.correct, '❌ خطأ: ' + bad, '🎯 النسبة: ' + st.pct + '٪' + (P && P.targetPct ? ' (المطلوب ' + P.targetPct + '٪)' : ''));
+      T.push('', 'حل ' + st.q + ' سؤالًا' + (P && P.dailyQuestions ? ' (المطلوب ' + P.dailyQuestions + ')' : ''), '✅ صحيح: ' + st.correct, '❌ خطأ: ' + bad + ' (' + (100 - st.pct) + '٪)', '🎯 النسبة: ' + st.pct + '٪' + (P && P.targetPct ? ' (المطلوب ' + P.targetPct + '٪)' : ''));
       const n = streakOf(mine, P, k); if (state === 'ok' && n > 1) T.push('🔥 أيام الالتزام المتتالية: ' + n);
     } else if (P && P.dailyQuestions) T.push('', 'المطلوب يوميًا: ' + P.dailyQuestions + ' سؤالًا');
-    const again = L.filter(x => x.okDays.indexOf(k) >= 0).length, left = L.filter(isOpen).length;
-    if (again) T.push('🔁 راجع أخطاءه السابقة وأصاب في: ' + again);
+    T.push('', 'المؤشر: ' + TREND[t.key], diffText(t)); if (all !== null) T.push('النسبة الكلية: ' + all + '٪');
+    const left = L.filter(isOpen).length;
+    if (dueH.length) T.push('🔁 صحّح ' + fixed + ' من ' + dueH.length + ' أخطاء مستحقة المراجعة (' + Math.round(fixed / dueH.length * 100) + '٪)');
     if (wrong.length) {
       T.push('', '📌 الأخطاء حسب نوع السؤال');
       groupByKind(wrong).forEach(g => {
@@ -306,8 +338,12 @@ function buildReports(k) {
       });
     }
     if (left) T.push('', '📚 في «أخطائي» بالمنصة ' + left + ' سؤال ينتظر المراجعة.');
-    T.push('', cfg('TEACHER') + ' — منصة النبيل');
-    reports.push({ phone: s.phone, name: s.name, state: state, text: T.join('\n') });
+    T.push('', '👨‍👦 ولي الأمر الكريم: ' + parent, '', cfg('TEACHER') + ' — منصة النبيل');
+    const week = []; for (let i = 6; i >= 0; i--) { const d = addDays(k, -i), x = dayStats(mine, d); week.push({ name: dayName(d).split(' ')[0], pct: x.tests ? x.pct : null }); }
+    const head = state === 'no' ? 'اليوم فرصة جديدة.' : low ? lowText : state === 'mid' ? 'بدأت، وبقي القليل لتكمل واجبك.' : t.best ? 'أنجزت واجبك، وهذه أعلى نسبة وصلت إليها.' : !bad ? 'أنجزت واجبك بلا خطأ واحد.' : 'أحسنت، أنجزت واجبك كاملًا.';
+    reports.push({ phone: s.phone, name: s.name, state: state, text: T.join('\n'), card: {
+      day: dayName(k), name: s.name, q: st.q, ok: st.correct, pct: st.pct, need: need, all: all, streak: state === 'ok' ? streakOf(mine, P, k) : 0, fixed: fixed, fixDue: dueH.length,
+      label: TREND[t.key].replace(/ \S+$/, ''), diff: diffText(t), head: head, parent: parent, focus: kindsToday.length ? kindsToday[0].kind : '', week: week, sign: cfg('TEACHER') + '، منصة النبيل' } });
     by[state].push('• ' + s.name + (st.tests ? ': ' + st.q + ' سؤال، ✅ ' + st.correct + ' ❌ ' + bad + ' (' + st.pct + '٪)' : ''));
   });
   const S = ['📊 التقرير المجمع — ' + dayName(k)];

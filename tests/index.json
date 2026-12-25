@@ -160,6 +160,16 @@
   "units": 1
  },
  {
+  "id": "mulhaq-3",
+  "title": "الملحق الثالث",
+  "section": "qudrat",
+  "cat": "اختبار مستقل",
+  "icon": "📌",
+  "color": "#2E8B45",
+  "count": 49,
+  "units": 5
+ },
+ {
   "id": "qudrat-tanazor",
   "title": "التناظر اللفظي",
   "section": "qudrat",

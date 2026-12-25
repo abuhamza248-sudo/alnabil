@@ -213,7 +213,7 @@ function drawMiss(items) {
       <button class="btn" data-k="${esc(k)}">تدرّب على أخطاء ${esc(k)}</button>
       ${L.map(x => `<div class="mi">${x.q.pt ? `<div class="pt">📄 ${esc(x.q.pt)}</div>` : ''}<div>${esc(qText(x.q))}</div>
         <div class="weak">اخترت: ${esc(x.chose)} ✘</div><div style="color:var(--green)">الصحيح: ${esc(x.q.o[x.q.c])} ✔</div>
-        ${x.q.x ? `<div class="why" style="white-space:pre-line">${esc(x.q.x)}</div>` : ''}<small>${x.n > 1 ? `أخطأت فيه ${ar(x.n)} مرات • ` : ''}${x.lvl > 2 ? 'ثبت عندك 🏅' : x.due <= today ? 'موعد مراجعته اليوم' : 'المراجعة: ' + fmtDay(x.due)}</small></div>`).join('')}</details>`; }).join('')
+        ${shahid(x.q)}${whyText(x.q) ? `<div class="why" style="white-space:pre-line">${esc(x.q.x)}</div>` : ''}<small>${x.n > 1 ? `أخطأت فيه ${ar(x.n)} مرات • ` : ''}${x.lvl > 2 ? 'ثبت عندك 🏅' : x.due <= today ? 'موعد مراجعته اليوم' : 'المراجعة: ' + fmtDay(x.due)}</small></div>`).join('')}</details>`; }).join('')
       || `<div class="empty" style="margin-top:14px">${MTAB === 'open' ? 'لا أخطاء تنتظر المراجعة 🎉' : 'لم تصحّح أخطاء بعد'}</div>`}`;
   $$('#mTabs button').forEach(b => b.onclick = () => { MTAB = b.dataset.t; drawMiss(items); });
   if (due.length) $('#mDue').onclick = () => review(due, 'مراجعة أخطائي');
@@ -256,6 +256,9 @@ function stemHTML(q, done) {
   if (q.t) return kd + q.t.split(/(\[[^\]]+\])/).map(p => p[0] === '[' ? (done ? `<span class="ans">${esc(p.slice(1, -1))}</span>` : '<span class="gap">……</span>') : esc(p)).join('');
   return kd + (q.pt ? `<div class="pt">📄 ${esc(q.pt)}</div>` : '') + (q.e && q.k !== 'Q' ? `<div class="ev">${esc(q.e)}</div>` : '') + `<div class="stem ${q.k || ''}">${esc(q.s || '')}</div>` + (q.img ? `<img src="${esc(q.img)}" alt="">` : '');
 }
+// موضع الشاهد: يظهر بعد الإجابة في أسئلة استيعاب المقروء
+const shahid = q => q.k === 'Q' && q.e ? `<div class="ev"><b>📍 موضع الشاهد في النص:</b><br>${esc(q.e)}</div>` : '';
+const whyText = q => q.k === 'Q' && q.e && q.x === 'الشاهد: ' + q.e ? '' : q.x;
 function ask() {
   const q = Q[I];
   $('#qStage').innerHTML = `<div class="qbar"><span class="tm" id="tm">0:00</span><span class="cnt">${ar(I + 1)} / ${ar(Q.length)}</span></div>
@@ -270,7 +273,7 @@ function answer(i) {
   if (ok) { score++; kindStat[k][0]++; if (q.due) fixed.push(q.h); } else wrong.push({ q, kind: k, chose: q.o[i] });
   $$('.op').forEach((b, j) => { b.disabled = true; if (j === q.c) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
   $('#qq').innerHTML = stemHTML(q, true);
-  $('#after').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '✔ إجابة صحيحة' : '✘ الإجابة الصحيحة: ' + esc(q.o[q.c])}</div>${q.x ? `<div class="why">${esc(q.x)}</div>` : ''}
+  $('#after').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '✔ إجابة صحيحة' : '✘ الإجابة الصحيحة: ' + esc(q.o[q.c])}</div>${shahid(q)}${whyText(q) ? `<div class="why">${esc(q.x)}</div>` : ''}
     <div class="row"><button class="btn ${I + 1 < Q.length ? '' : 'g'}" id="nx">${I + 1 < Q.length ? 'السؤال التالي ←' : 'عرض النتيجة'}</button></div>`;
   $('#nx').onclick = () => { I++; I < Q.length ? ask() : finish(); }; $('#nx').focus();
 }
@@ -285,7 +288,7 @@ async function finish() {
     <p>${pct >= 90 ? 'ممتاز! أداء متمكن 🌟' : pct >= 70 ? 'أحسنت، واصل 💪' : 'لا بأس، راجع الأخطاء وأعد المحاولة 🔁'}</p>
     <div class="sync" id="sync">⏳ جارٍ حفظ نتيجتك…</div>
     <div class="row">${nextT ? `<button class="btn g" id="nextT">${esc(nextT.title)} ←</button>` : ''}<button class="btn l" id="again">إعادة</button><button class="btn n" id="home">اللوحة</button></div></div>
-    ${wrong.length ? `<div class="miss"><h4>راجع أخطاءك (محفوظة في «أخطائي»):</h4>${wrong.map(({ q, chose }) => `<div>${esc(qText(q))}<br><span class="weak">اخترت: ${esc(chose)}</span> ← <b style="color:var(--green)">${esc(q.o[q.c])}</b></div>`).join('')}</div>` : ''}`;
+    ${wrong.length ? `<div class="miss"><h4>راجع أخطاءك (محفوظة في «أخطائي»):</h4>${wrong.map(({ q, chose }) => `<div>${esc(qText(q))}<br><span class="weak">اخترت: ${esc(chose)}</span> ← <b style="color:var(--green)">${esc(q.o[q.c])}</b>${shahid(q)}</div>`).join('')}</div>` : ''}`;
   if (nextT) $('#nextT').onclick = () => openTest(nextT.id);
   $('#again').onclick = () => start(T.lastQs, T.runName); $('#home').onclick = () => $('#qBack').click();
   if (pct >= 90) confetti();

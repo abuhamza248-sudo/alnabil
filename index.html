@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>النبيل — لمهارات التفكير المنطقي</title>
-<meta name="description" content="منصة النبيل لتدريب طلاب القدرات والتحصيلي: اختبارات تفاعلية، خطة يومية، ومتابعة الإنجاز.">
+<meta name="description" content="منصة النبيل لتدريب طلاب القدرات: اختبارات تفاعلية، خطة يومية، ومتابعة الإنجاز.">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/logo-256.webp">
 <meta name="theme-color" content="#0F2F55">
 <link rel="preload" href="assets/fonts/readex-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=20261225c">
+<link rel="stylesheet" href="assets/app.css?v=20261225d">
 </head>
 <body>
 
@@ -20,7 +20,7 @@
     <form class="auth-card" id="loginForm" autocomplete="on">
       <div class="logo"><img class="mark big" src="assets/logo-256.webp" alt="شعار النبيل" width="92" height="92"><div class="t">النبيل<small>لمهارات التفكير المنطقي</small></div></div>
       <h1>افهم.. ثم حُلّ.. <em>والحفظ يأتي وحده</em></h1>
-      <p class="lead">منصة التدريب على القدرات والتحصيلي. ادخل برقم جوالك المسجل عند المعلم.</p>
+      <p class="lead">منصة التدريب على القدرات. ادخل برقم جوالك المسجل عند المعلم.</p>
       <div class="field"><input id="phone" type="tel" inputmode="numeric" placeholder="05xxxxxxxx" autocomplete="tel" required></div>
       <button class="cta" id="loginBtn">دخول ←</button>
       <div class="msg" id="loginMsg"></div>
@@ -50,6 +50,14 @@
       <div class="ring" id="ring"><div><span><b id="ringV">٠٪</b><small>خطة اليوم</small></span></div></div>
     </div></div>
 
+    <div class="doors">
+      <button class="door" id="goFound" style="--c:var(--sky)"><span class="emo">🧱</span><span class="nm">مرحلة التأسيس<small>(كل نوع أسئلة على حدة)</small></span></button>
+      <button class="door" id="goMaster" style="--c:var(--gold)"><span class="emo">🎓</span><span class="nm">اختبارات أقسام الطلاب<small>(الماستر كورس)</small></span></button>
+      <button class="door" id="openMiss" style="--c:var(--coral)"><span class="emo">📒</span><span class="nm">اختبر أخطائي<small id="missSub"></small></span><b id="missN">٠</b></button>
+    </div>
+    <button class="resume hide" id="resume"></button>
+
+    <h3 class="sec">مستواي</h3>
     <div class="bento">
       <div class="tile"><span class="ic">🎯</span><div class="k">متوسط الدرجات</div><div class="v" id="sAvg">–</div></div>
       <div class="tile"><span class="ic">📝</span><div class="k">اختبارات منجزة</div><div class="v" id="sTests">–</div></div>
@@ -59,19 +67,22 @@
       <div class="tile wide"><div class="k" style="margin-bottom:10px">آخر المحاولات</div><div class="log" id="log"></div></div>
     </div>
 
-    <button class="mine" id="openMiss"><span class="emo">📒</span><span class="nm">أخطائي<small id="missSub"></small></span><b id="missN">٠</b></button>
-
-    <h3 class="sec">مكتبة الاختبارات</h3>
-    <div class="tabs" id="tabs"><button data-s="qudrat" class="on">القدرات</button><button data-s="critical">التفكير الناقد</button><button data-s="tahsili">التحصيلي</button></div>
-    <div class="lib" id="lib"></div>
     <div class="footer" id="foot"></div>
   </main>
+</section>
+
+<!-- ============ الأقسام والاختبارات ============ -->
+<section id="vLib" class="hide">
+  <header class="topbar"><div class="in">
+    <button class="ghost" id="lBack">→ رجوع</button><div class="sp"></div><strong id="lTitle" style="font-size:15px"></strong>
+  </div></header>
+  <main class="shell" id="lStage"></main>
 </section>
 
 <!-- ============ أخطائي ============ -->
 <section id="vMiss" class="hide">
   <header class="topbar"><div class="in">
-    <button class="ghost" id="mBack">→ اللوحة</button><div class="sp"></div><strong style="font-size:15px">أخطائي</strong>
+    <button class="ghost" id="mBack">→ رجوع</button><div class="sp"></div><strong style="font-size:15px">أخطائي</strong>
   </div></header>
   <main class="quiz" id="mStage"></main>
 </section>
@@ -79,20 +90,33 @@
 <!-- ============ الاختبار ============ -->
 <section id="vQuiz" class="hide">
   <header class="topbar"><div class="in">
-    <button class="ghost" id="qBack">→ اللوحة</button><div class="sp"></div>
+    <button class="ghost" id="qBack">→ رجوع</button><div class="sp"></div>
     <strong id="qTitle" style="font-size:15px"></strong>
   </div></header>
   <main class="quiz" id="qStage"></main>
 </section>
 
-<script src="assets/config.js?v=20261225c"></script>
-<script src="assets/core.js?v=20261225c"></script>
+<script src="assets/config.js?v=20261225d"></script>
+<script src="assets/core.js?v=20261225d"></script>
 <script>
-let ME = null, TESTS = [], TAB = 'qudrat';
+const V = '20261225d';
+let ME = null, TESTS = [];
 const KINDS = { A: 'تناظر لفظي', C: 'إكمال الجمل', X: 'الخطأ السياقي', O: 'المفردة الشاذة', Q: 'استيعاب المقروء' };
 const LET = ['أ', 'ب', 'ج', 'د', 'هـ'];
 
-function show(id) { ['vLogin', 'vHome', 'vQuiz', 'vMiss'].forEach(v => $('#' + v).classList.toggle('hide', v !== id)); scrollTo(0, 0); }
+function show(id) { ['vLogin', 'vHome', 'vLib', 'vQuiz', 'vMiss'].forEach(v => $('#' + v).classList.toggle('hide', v !== id)); scrollTo(0, 0); }
+
+/* ---------- التنقل: زر الرجوع في الجوال يعيد خطوة واحدة ولا يخرج من المنصة ---------- */
+let AT = 'home';
+function go(to) { history.pushState({ s: to }, ''); route(to); }
+function route(to) {
+  clearInterval(timer); AT = to;
+  if (!ME) return show('vLogin');
+  if (to === 'miss') return openMiss();
+  if (to.startsWith('lib:')) return openLib(to.slice(4));
+  AT = 'home'; show('vHome'); render(); // الاختبار لا يُستعاد بزر التقدم، ويُكمل من بطاقة «أكمل»
+}
+addEventListener('popstate', e => route(e.state?.s || 'home'));
 
 /* ---------- الدخول ---------- */
 $('#teacherName').textContent = CFG.TEACHER || '';
@@ -109,15 +133,14 @@ $('#loginForm').onsubmit = async e => {
   localStorage.setItem('nabil_me', JSON.stringify(r)); ME = r; msg.textContent = '';
   enter();
 };
-$('#logout').onclick = () => { localStorage.removeItem('nabil_me'); localStorage.removeItem('nabil_miss'); ME = null; show('vLogin'); };
+$('#logout').onclick = () => { localStorage.removeItem('nabil_me'); localStorage.removeItem('nabil_miss'); ME = null; clearInterval(timer); show('vLogin'); };
 
 /* ---------- اللوحة ---------- */
 async function enter() {
-  show('vHome'); render();
-  if (!TESTS.length) { try { TESTS = await (await fetch('tests/index.json?v=20261225c', { cache: 'no-cache' })).json(); } catch { TESTS = []; } renderLib(); }
+  history.replaceState({ s: 'home' }, ''); route('home'); loadIndex();
   Outbox.flush();
   // تحديث صامت من الخادم مرة واحدة عند فتح اللوحة
-  api('login', { phone: ME.student.phone }).then(r => { if (r.ok) { ME = r; localStorage.setItem('nabil_me', JSON.stringify(r)); render(); } else if (!r.offline) { $('#logout').click(); toast(r.error, 5000); } });
+  api('login', { phone: ME.student.phone }).then(r => { if (r.ok) { ME = r; localStorage.setItem('nabil_me', JSON.stringify(r)); if (AT === 'home') render(); } else if (!r.offline) { $('#logout').click(); toast(r.error, 5000); } });
 }
 function render() {
   const S = summarize(ME.results || [], ME.plan), P = ME.plan;
@@ -142,21 +165,98 @@ function render() {
   requestAnimationFrame(() => $$('#cats i').forEach(i => i.style.width = i.dataset.w + '%'));
   $('#log').innerHTML = (ME.results || []).slice(-5).reverse().map(r => `<div><span>${esc(r.title)} <em>${r.date}</em></span><b style="color:${r.pct >= 70 ? 'var(--green)' : 'var(--coral)'}">${ar(r.pct)}٪</b></div>`).join('') || '<div class="empty">لا توجد محاولات بعد</div>';
   const M = { all: 0, open: 0, due: 0, ...ME.miss };
-  LocalMiss.items().forEach(x => { M.all++; if (x.lvl < 2) M.open++; if (x.lvl < 3 && x.due <= dayKey()) M.due++; });
+  extraMiss().forEach(x => { M.all++; if (x.lvl < 2) M.open++; if (x.lvl < 3 && x.due <= dayKey()) M.due++; });
   $('#missN').textContent = ar(M.open);
-  $('#missSub').textContent = M.due ? `${ar(M.due)} سؤال موعد مراجعته اليوم` : M.all ? 'لا مراجعة مستحقة اليوم' : 'أي سؤال تخطئ فيه يُحفظ هنا حسب نوعه';
+  $('#missSub').textContent = M.due ? `${ar(M.due)} سؤال موعد مراجعته اليوم` : M.open ? 'مصنفة حسب القسم، كل سؤال لوحده' : 'أي سؤال تخطئ فيه يُحفظ هنا حسب قسمه';
+  drawResume();
   $('#foot').innerHTML = `${esc(CFG.BRAND)} ${esc(CFG.TAGLINE)} • ${esc(CFG.TEACHER)}`;
-  renderLib();
 }
-$$('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.s; $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); renderLib(); });
-function renderLib() {
-  const best = summarize(ME?.results || [], ME?.plan).best;
-  const list = TESTS.filter(t => t.section === TAB);
-  $('#lib').innerHTML = list.length ? list.map(t => `<button class="test" style="--c:${t.color || 'var(--coral)'}" data-id="${esc(t.id)}">
-    ${t.soon ? '<span class="best" style="background:var(--soft);color:var(--sky)">قريبًا</span>' : (best[t.id] != null ? `<span class="best">أفضل: ${ar(best[t.id])}٪</span>` : '')}
-    <span class="emo">${t.icon || '📘'}</span><span class="ttl">${esc(t.title)}</span><span class="meta">${t.soon ? 'محتوى قريبًا' : ar(t.count || 0) + ' سؤال' + (t.units > 1 ? ' • ' + ar(t.units) + ' وحدة' : '')}</span></button>`).join('')
-    : `<div class="empty" style="grid-column:1/-1">قريبًا تُضاف اختبارات ${SECTIONS[TAB]} هنا ✨</div>`;
-  $$('#lib .test').forEach(b => b.onclick = () => { const t = TESTS.find(x => x.id === b.dataset.id); if (t && t.soon) return toast('🚧 سيكون هناك محتوى قريبًا'); openTest(b.dataset.id); });
+/* ---------- الأقسام والاختبارات ---------- */
+let loading = null;
+const loadIndex = () => TESTS.length ? Promise.resolve() : loading ||= fetch('tests/index.json?v=' + V, { cache: 'no-cache' })
+  .then(r => r.json()).then(j => { TESTS = j; if (AT === 'home') drawResume(); }).catch(() => {}).finally(() => loading = null);
+const byGroup = g => TESTS.filter(t => t.group === g);
+const byId = id => TESTS.find(t => t.id === id);
+/* الاختبار الواحد = ملف (t) ورقم وحدة (u)، و u = -1 تعني الكل بدرجة واحدة */
+const isSingle = (t, u) => t.group === 'master' && u >= 0;
+const runTitle = (t, u) => u < 0 ? t.title : isSingle(t, u) ? `اختبار ${ar(t.from + u)} — ${t.list[u][0]}` : `${t.title} — ${t.list[u][0]}`;
+/* أفضل درجة: الاختبار المنفرد منفصل عن المجمع، والنتائج القديمة تُقرأ كما هي من عنوانها */
+function bestMap() {
+  const m = {};
+  (ME.results || []).forEach(r => {
+    const s = String(r.title || ''), i = s.indexOf(' — '); let id = r.testId, n = i < 0 ? '' : s.slice(i + 3);
+    if (id === 'combined-15') { if (!n) return; if (n.startsWith('ملحق')) { id = 'mulhaq-1'; n = ''; } else id = 'combined-14'; }
+    else if (id === 'combined-14' && !n && +r.total === 108) return; // المجموعة ١٤ قبل ضم الاختبار ١٤١ إليها
+    const k = id + '|' + n; m[k] = Math.max(m[k] ?? 0, +r.pct);
+  });
+  return (t, u) => m[t.id + '|' + (u < 0 ? '' : t.list[u][0])];
+}
+const badge = (t, u, best) => { const r = Runs.get(t, u), b = best(t, u);
+  return r ? `<span class="best wait">⏸ ${ar(r.i)} / ${ar(r.n)}</span>` : b != null ? `<span class="best">أفضل: ${ar(b)}٪</span>` : ''; };
+const card = (data, c, emo, ttl, meta, b = '') => `<button class="test" style="--c:${c}" ${data}>${b}<span class="emo">${emo}</span><span class="ttl">${ttl}</span><span class="meta">${meta}</span></button>`;
+const unitRow = (t, u, no, nm, ct, best, all) => `<button class="unit" data-run="${t.id}|${u}"><span class="no"${all ? ' style="background:var(--navy)"' : ''}>${no}</span><span class="nm">${esc(nm)}<span class="ct">${ar(ct)} سؤال</span></span>${badge(t, u, best)}</button>`;
+const west = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+
+$('#goFound').onclick = () => go('lib:found');
+$('#goMaster').onclick = () => go('lib:master');
+$('#lBack').onclick = $('#mBack').onclick = $('#qBack').onclick = () => history.back();
+$('#lStage').onclick = e => {
+  const b = e.target.closest('[data-go],[data-run]'); if (!b) return;
+  if (b.dataset.go) return go('lib:' + b.dataset.go);
+  const [id, u] = b.dataset.run.split('|'); openTest(byId(id), +u);
+};
+async function openLib(p) {
+  show('vLib'); const L = $('#lStage'), title = t => $('#lTitle').textContent = t;
+  if (!TESTS.length) {
+    title(''); L.innerHTML = '<div class="empty" style="margin-top:18px">جارٍ التحميل…</div>'; await loadIndex();
+    if (AT !== 'lib:' + p) return;
+    if (!TESTS.length) { L.innerHTML = '<div class="empty" style="margin-top:18px">تعذر التحميل. تحقق من الاتصال ثم أعد المحاولة.<div class="row"><button class="btn" id="retry">إعادة المحاولة</button></div></div>'; $('#retry').onclick = () => openLib(p); return; }
+  }
+  const best = bestMap(), M = byGroup('master'), A = byGroup('annex');
+  const cards = h => `<div class="lib">${h}</div>`;
+  if (p === 'found') {
+    title('مرحلة التأسيس');
+    L.innerHTML = `<p class="hint">ابدأ بالقسم الذي تحتاجه، وتدرّب على نوع واحد من الأسئلة حتى تتقنه.</p>` +
+      cards(byGroup('found').map(t => card(`data-go="${t.id}"`, t.color, t.icon, esc(t.title), `${ar(t.count)} سؤال • ${ar(t.units)} وحدة`)).join(''));
+  } else if (p === 'master') {
+    title('الماستر كورس'); const n = M.reduce((a, t) => a + t.list.length, 0);
+    L.innerHTML = cards(card('data-go="singles"', 'var(--sky)', '📝', 'اختبارات منفردة', `${ar(n)} اختبارًا، كل اختبار بدرجته`) +
+      card('data-go="groups"', 'var(--gold)', '📚', 'اختبارات مجمعة', `${ar(M.length)} مجموعة، كل ١٠ اختبارات بدرجة واحدة`) +
+      card('data-go="annex"', 'var(--green)', '📌', 'الملاحق: أحدث الأسئلة', `${ar(A.length)} ملاحق مقسمة حسب نوع السؤال`));
+  } else if (p === 'singles') {
+    title('اختبارات منفردة');
+    L.innerHTML = `<input class="find" id="uFind" type="search" placeholder="ابحث برقم الاختبار أو اسمه" style="margin-top:16px"><div class="units" id="uList"></div>`;
+    const all = M.flatMap(t => t.list.map((x, u) => ({ t, u, no: t.from + u, n: x[0], c: x[1] })));
+    const draw = f => $('#uList').innerHTML = all.filter(x => !f || (/^\d+$/.test(f) ? String(x.no).startsWith(f) : x.n.includes(f)))
+      .map(x => unitRow(x.t, x.u, ar(x.no), x.n, x.c, best)).join('') || '<div class="empty">لا يوجد اختبار بهذا الاسم</div>';
+    draw(''); $('#uFind').oninput = e => draw(west(e.target.value.trim()));
+  } else if (p === 'groups') {
+    title('اختبارات مجمعة');
+    L.innerHTML = cards(M.map(t => card(`data-run="${t.id}|-1"`, t.color, t.icon, esc(t.title), `الاختبارات ${ar(t.from)}–${ar(t.from + t.list.length - 1)} • ${ar(t.count)} سؤال`, badge(t, -1, best))).join(''));
+  } else if (p === 'annex') {
+    title('الملاحق: أحدث الأسئلة');
+    L.innerHTML = cards(A.map(t => card(`data-go="${t.id}"`, t.color, t.icon, esc(t.title), `${ar(t.count)} سؤال • ${ar(t.units)} أقسام`)).join(''));
+  } else {
+    const t = byId(p); if (!t) return route('home');
+    title(t.title);
+    L.innerHTML = `<div class="units" style="margin-top:16px">${unitRow(t, -1, '★', t.group === 'annex' ? 'الملحق كاملًا بدرجة واحدة' : 'كل الوحدات', t.count, best, true)}${t.list.map((x, u) => unitRow(t, u, ar(u + 1), x[0], x[1], best)).join('')}</div>`;
+  }
+}
+
+/* ---------- أكمل من حيث توقفت: يُحفظ على جهاز الطالب بعد كل إجابة ---------- */
+const Runs = {
+  key: () => 'nabil_run_' + ME.student.phone,
+  all() { try { return JSON.parse(localStorage.getItem(this.key())) || {}; } catch { return {}; } },
+  save(m) { try { localStorage.setItem(this.key(), JSON.stringify(m)); } catch {} },
+  get(t, u) { return this.all()[t.id + '|' + u]; },
+  put(k, r) { const m = this.all(); m[k] = r; Object.keys(m).sort((a, b) => m[b].at - m[a].at).slice(12).forEach(x => delete m[x]); this.save(m); },
+  del(k) { const m = this.all(); delete m[k]; this.save(m); },
+  last() { return Object.entries(this.all()).sort((a, b) => b[1].at - a[1].at)[0]; }
+};
+function drawResume() {
+  const r = Runs.last(), b = $('#resume'), t = r && byId(r[0].split('|')[0]); b.classList.toggle('hide', !t); if (!t) return;
+  b.innerHTML = `<span>▶️</span><span class="nm">أكمل من حيث توقفت<small>${esc(r[1].name)}</small></span><b>${ar(r[1].i)} / ${ar(r[1].n)}</b>`;
+  b.onclick = () => openTest(t, +r[0].split('|')[1], true);
 }
 
 /* ---------- أخطائي: مصنفة حسب نوع السؤال ---------- */
@@ -184,72 +284,123 @@ const LocalMiss = {
 };
 let MTAB = 'open';
 const qText = q => q.s || String(q.t || '').replace(/\[[^\]]*\]/g, '……');
-$('#mBack').onclick = () => { show('vHome'); render(); };
-$('#openMiss').onclick = async () => {
-  show('vMiss'); MTAB = 'open';
-  if (!ME.miss) return drawMiss(LocalMiss.items());
+/* ما على الجهاز فقط: السجل المحلي + أخطاء الاختبارات التي لم تكتمل بعد، بلا تكرار لما في الخادم */
+function extraMiss() {
+  const L = LocalMiss.items(), c = JSON.parse(localStorage.getItem('nabil_miss') || 'null');
+  const seen = new Set([...L.map(x => x.h), ...(c && c.phone === ME.student.phone ? c.items.map(x => x.h) : [])]);
+  Object.values(Runs.all()).forEach(r => r.w.forEach(({ q, kind, chose }) => {
+    const h = qHash(q); if (seen.has(h)) return; seen.add(h);
+    const due = new Date(r.day + 'T12:00:00Z'); due.setUTCDate(due.getUTCDate() + 1);
+    L.push({ h, kind, q, chose, n: 1, lvl: 0, last: r.day, due: due.toISOString().slice(0, 10) });
+  }));
+  return L;
+}
+$('#openMiss').onclick = () => { MTAB = 'open'; MOPEN.clear(); go('miss'); };
+const MOPEN = new Set(); // الأقسام المفتوحة: تبقى مفتوحة بعد حل سؤال والرجوع
+async function openMiss() {
+  show('vMiss');
+  if (!ME.miss) return drawMiss(extraMiss());
   // توفير البيانات: لا يُعاد التنزيل إلا إذا تغيّر السجل
   let c = JSON.parse(localStorage.getItem('nabil_miss') || 'null');
   if (c && c.phone !== ME.student.phone) c = null;
   if (!c || c.v !== ME.miss?.v) {
     $('#mStage').innerHTML = '<div class="empty">جارٍ تحميل أخطائك…</div>';
     const r = await api('mistakes', { phone: ME.student.phone });
+    if (AT !== 'miss') return;
     if (r.ok) { c = { phone: ME.student.phone, v: r.v, items: r.items }; try { localStorage.setItem('nabil_miss', JSON.stringify(c)); } catch {} }
     else if (!c) { $('#mStage').innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
     else toast('لا يوجد اتصال: هذه آخر نسخة محفوظة');
   }
-  drawMiss([...c.items, ...LocalMiss.items()]);
-};
+  drawMiss([...c.items, ...extraMiss()]);
+}
 function drawMiss(items) {
   const today = dayKey(), due = items.filter(x => x.lvl < 3 && x.due <= today);
-  const list = items.filter(x => MTAB === 'open' ? x.lvl < 2 : x.lvl >= 2);
-  const order = Object.values(KINDS), at = k => { const i = order.indexOf(k); return i < 0 ? 99 : i; };
-  const kinds = [...new Set(list.map(x => x.kind))].sort((a, b) => at(a) - at(b));
-  const n = t => items.filter(x => t === 'open' ? x.lvl < 2 : x.lvl >= 2).length;
-  $('#mStage').innerHTML = `${due.length ? `<button class="btn g" id="mDue" style="width:100%">🔁 راجع المستحق اليوم (${ar(due.length)})</button>` : ''}
-    <p class="hint">يعود السؤال بعد يوم ثم ٣ أيام. أجب عنه صحيحًا في الموعدين لينتقل إلى «صحّحتها»، ثم يعود مرة أخيرة بعد ٧ أيام للتثبيت.${ME.miss ? '' : ' أخطاؤك محفوظة على هذا الجهاز.'}</p>
-    <div class="tabs" id="mTabs"><button data-t="open" class="${MTAB === 'open' ? 'on' : ''}">للمراجعة (${ar(n('open'))})</button><button data-t="done" class="${MTAB === 'done' ? 'on' : ''}">صحّحتها (${ar(n('done'))})</button></div>
-    ${kinds.map(k => { const L = list.filter(x => x.kind === k).sort((a, b) => b.last.localeCompare(a.last)); return `<details class="mk"><summary><span>${esc(k)}</span><b>${ar(L.length)}</b></summary>
-      <button class="btn" data-k="${esc(k)}">تدرّب على أخطاء ${esc(k)}</button>
-      ${L.map(x => `<div class="mi">${x.q.pt ? `<div class="pt">📄 ${esc(x.q.pt)}</div>` : ''}<div>${esc(qText(x.q))}</div>
-        <div class="weak">اخترت: ${esc(x.chose)} ✘</div><div style="color:var(--green)">الصحيح: ${esc(x.q.o[x.q.c])} ✔</div>
-        ${shahid(x.q)}${whyText(x.q) ? `<div class="why" style="white-space:pre-line">${esc(x.q.x)}</div>` : ''}<small>${x.n > 1 ? `أخطأت فيه ${ar(x.n)} مرات • ` : ''}${x.lvl > 2 ? 'ثبت عندك 🏅' : x.due <= today ? 'موعد مراجعته اليوم' : 'المراجعة: ' + fmtDay(x.due)}</small></div>`).join('')}</details>`; }).join('')
-      || `<div class="empty" style="margin-top:14px">${MTAB === 'open' ? 'لا أخطاء تنتظر المراجعة 🎉' : 'لم تصحّح أخطاء بعد'}</div>`}`;
+  const inTab = (x, t) => t === 'open' ? x.lvl < 2 : x.lvl >= 2, list = items.filter(x => inTab(x, MTAB)), n = t => items.filter(x => inTab(x, t)).length;
+  const order = Object.values(KINDS), kinds = [...order, ...new Set(list.map(x => x.kind).filter(k => !order.includes(k)))]; // الأقسام الخمسة ظاهرة دائمًا
+  const by = k => list.filter(x => x.kind === k).sort((a, b) => b.last.localeCompare(a.last));
+  $('#mStage').innerHTML = `<div class="tabs" id="mTabs"><button data-t="open" class="${MTAB === 'open' ? 'on' : ''}">للمراجعة (${ar(n('open'))})</button><button data-t="done" class="${MTAB === 'done' ? 'on' : ''}">صحّحتها (${ar(n('done'))})</button></div>
+    ${MTAB === 'open' && list.length ? `<div class="row"><button class="btn r" id="mAll">🎯 اختبرني في كل أخطائي (${ar(list.length)})</button>${due.length ? `<button class="btn g" id="mDue">🔁 المستحق اليوم (${ar(due.length)})</button>` : ''}</div>` : ''}
+    ${list.length ? '' : `<div class="empty" style="margin-top:14px">${MTAB === 'open' ? 'لا أخطاء تنتظر المراجعة 🎉' : 'لم تصحّح أخطاء بعد'}</div>`}
+    ${kinds.map(k => { const L = by(k); return `<details class="mk${L.length ? '' : ' none'}" data-kind="${esc(k)}"${L.length && MOPEN.has(k) ? ' open' : ''}><summary><span>${esc(k)}</span><b>${ar(L.length)}</b></summary>
+      ${L.length ? `<button class="btn" data-k="${esc(k)}">🎯 اختبرني في أخطاء ${esc(k)}</button>` : '<p class="hint">لا توجد أخطاء في هذا القسم.</p>'}
+      ${L.map((x, i) => `<div class="mi"><span class="mno">سؤال ${ar(i + 1)}</span>${x.q.pt ? `<div class="pt">📄 ${esc(x.q.pt)}</div>` : ''}<div>${esc(qText(x.q))}</div>
+        <div class="weak">اخترت: ${esc(x.chose)} ✘</div>
+        <details class="sol"><summary>أظهر الإجابة والسبب</summary><div style="color:var(--green)">الصحيح: ${esc(x.q.o[x.q.c])} ✔</div>${shahid(x.q)}${whyText(x.q) ? `<div class="why" style="white-space:pre-line">${esc(x.q.x)}</div>` : ''}</details>
+        <small>${x.n > 1 ? `أخطأت فيه ${ar(x.n)} مرات • ` : ''}${x.lvl > 2 ? 'ثبت عندك 🏅' : x.due <= today ? 'موعد مراجعته اليوم' : 'المراجعة: ' + fmtDay(x.due)}</small>
+        <button class="btn l" data-h="${esc(x.h)}">حلّ هذا السؤال</button></div>`).join('')}</details>`; }).join('')}
+    <p class="hint">يعود السؤال بعد يوم ثم ٣ أيام. أجب عنه صحيحًا في الموعدين لينتقل إلى «صحّحتها»، ثم يعود مرة أخيرة بعد ٧ أيام للتثبيت.${ME.miss ? '' : ' أخطاؤك محفوظة على هذا الجهاز.'}</p>`;
   $$('#mTabs button').forEach(b => b.onclick = () => { MTAB = b.dataset.t; drawMiss(items); });
-  if (due.length) $('#mDue').onclick = () => review(due, 'مراجعة أخطائي');
-  $$('#mStage [data-k]').forEach(b => b.onclick = () => review(list.filter(x => x.kind === b.dataset.k), 'مراجعة أخطائي — ' + b.dataset.k));
+  $$('#mStage .mk').forEach(d => d.ontoggle = () => MOPEN[d.open ? 'add' : 'delete'](d.dataset.kind));
+  if ($('#mAll')) $('#mAll').onclick = () => review(list, 'أخطائي كلها');
+  if ($('#mDue')) $('#mDue').onclick = () => review(due, 'المستحق اليوم');
+  $$('#mStage [data-k]').forEach(b => b.onclick = () => review(by(b.dataset.k), 'أخطاء ' + b.dataset.k));
+  $$('#mStage [data-h]').forEach(b => b.onclick = () => review(list.filter(x => x.h === b.dataset.h), 'سؤال من أخطائي'));
 }
 function review(items, name) {
-  T = { id: 'review', section: 'qudrat', cat: 'مراجعة أخطائي' };
-  show('vQuiz'); $('#qTitle').textContent = 'مراجعة أخطائي';
-  start(items.map(x => ({ ...x.q, h: x.h, kind: x.kind, due: x.lvl < 3 && x.due <= dayKey() })), name);
+  T = { id: 'review', section: 'qudrat', cat: 'مراجعة أخطائي' }; RUN = null;
+  enterQuiz('أخطائي');
+  start(items.map(x => ({ ...x.q, h: x.h, kind: x.kind, due: x.lvl < 3 && x.due <= dayKey() })), 'مراجعة أخطائي — ' + name);
 }
 
 /* ---------- محرك الاختبار ---------- */
-let T, Q, I, score, wrong, fixed, t0, timer, kindStat;
-$('#qBack').onclick = () => { clearInterval(timer); show('vHome'); render(); };
-async function openTest(id) {
-  const meta = TESTS.find(t => t.id === id);
-  show('vQuiz'); $('#qTitle').textContent = meta.title; $('#qStage').innerHTML = '<div class="empty">جارٍ تحميل الاختبار…</div>';
-  try { T = await (await fetch(`tests/${id}.json?v=20261225c`)).json(); } catch { $('#qStage').innerHTML = '<div class="empty">تعذر تحميل الاختبار. تحقق من الاتصال.</div>'; return; }
-  T = { ...meta, ...T };
-  const units = T.units || [{ n: T.title, q: T.questions || T.q }];
-  if (units.length === 1) return start(units[0].q, T.title);
-  $('#qStage').innerHTML = `<p style="color:var(--mut);font-weight:500">اختر وحدة، أو حلّ الكل.</p>
-    <input class="find" id="uFind" type="search" placeholder="ابحث باسم الوحدة">
-    <div class="units" id="uList"></div>`;
-  const draw = f => $('#uList').innerHTML = `<button class="unit" data-i="-1"><span class="no" style="background:var(--navy)">★</span><span class="nm">كل الوحدات<span class="ct">${ar(units.reduce((a, u) => a + u.q.length, 0))} سؤال</span></span></button>` +
-    units.map((u, i) => [u, i]).filter(([u]) => !f || u.n.includes(f) || String(u.n).includes(f)).map(([u, i]) => `<button class="unit" data-i="${i}"><span class="no">${ar(i + 1)}</span><span class="nm">${esc(u.n)}<span class="ct">${ar(u.q.length)} سؤال</span></span></button>`).join('');
-  draw(''); $('#uFind').oninput = e => draw(e.target.value.trim());
-  $('#uList').onclick = e => { const b = e.target.closest('.unit'); if (!b) return; const i = +b.dataset.i; i < 0 ? start(units.flatMap(u => u.q), T.title + ' (كامل)') : start(units[i].q, `${T.title} — ${units[i].n}`); };
+let T, Q, I, score, wrong, fixed, t0, timer, kindStat, order, RUN = null; // RUN = {t, u, key} للاختبارات، و null للمراجعة
+function enterQuiz(title) {
+  clearInterval(timer);
+  if (AT !== 'quiz') { history.pushState({ s: 'quiz' }, ''); AT = 'quiz'; }
+  show('vQuiz'); $('#qTitle').textContent = title;
 }
-function start(qs, name) {
+/* يُنزَّل الملف المطلوب وحده، والاستيعاب مقسّم إلى أجزاء (per وحدات في كل جزء) */
+const FILES = {};
+const getFile = id => FILES[id] ||= fetch(`tests/${id}.json?v=${V}`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => j.units).catch(e => { delete FILES[id]; throw e; });
+async function questions(t, u) {
+  if (t.per) {
+    if (u >= 0) return (await getFile(`${t.id}-${Math.floor(u / t.per) + 1}`))[u % t.per].q;
+    const parts = await Promise.all(Array.from({ length: Math.ceil(t.list.length / t.per) }, (_, i) => getFile(`${t.id}-${i + 1}`)));
+    return parts.flat().flatMap(x => x.q);
+  }
+  const units = await getFile(t.id);
+  if (u < 0) return units.flatMap(x => x.q);
+  return t.kinds ? units[0].q.filter(q => q.k === t.kinds[u]) : units[u].q;
+}
+async function openTest(t, u, resume) {
+  const run = RUN = { t, u, key: t.id + '|' + u }, title = runTitle(t, u);
+  enterQuiz(isSingle(t, u) ? 'اختبار ' + ar(t.from + u) : t.title);
+  $('#qStage').innerHTML = '<div class="empty">جارٍ تحميل الاختبار…</div>';
+  let qs; try { qs = await questions(t, u); } catch {
+    if (RUN === run && AT === 'quiz') { $('#qStage').innerHTML = '<div class="empty">تعذر تحميل الاختبار. تحقق من الاتصال.<div class="row"><button class="btn" id="retry">إعادة المحاولة</button></div></div>'; $('#retry').onclick = () => openTest(t, u, resume); }
+    return;
+  }
+  if (RUN !== run || AT !== 'quiz') return; // خرج الطالب أثناء التحميل
+  T = { ...t };
+  let s = Runs.get(t, u);
+  if (s && (s.n !== qs.length || s.sig !== sigOf(qs))) { Runs.del(run.key); s = null; } // تغيّرت الأسئلة بعد الحفظ
+  if (!s) return start(qs, title);
+  if (resume) return start(qs, title, s);
+  $('#qStage').innerHTML = `<div class="res"><p style="font-weight:700;font-size:20px;margin-top:0">${esc(title)}</p><p>أجبت عن ${ar(s.i)} من ${ar(s.n)}</p>
+    <div class="row"><button class="btn g" id="cont">أكمل من حيث توقفت</button><button class="btn l" id="fresh">ابدأ من جديد</button></div></div>`;
+  $('#cont').onclick = () => start(qs, title, s); $('#fresh').onclick = () => start(qs, title);
+}
+const sigOf = qs => qHash(qs[0]) + qHash(qs[qs.length - 1]);
+function saveRun() {
+  if (RUN) Runs.put(RUN.key, { i: I + 1, n: Q.length, sig: RUN.sig, ord: order, score, w: wrong, ks: kindStat, sec: (Date.now() - t0) / 1000 | 0, name: T.runName, day: dayKey(), at: Date.now() });
+}
+/* الاختبار التالي من النوع نفسه */
+function nextRun() {
+  if (!RUN) return null; const { t, u } = RUN;
+  if (u >= 0 && u + 1 < t.list.length) return [t, u + 1];
+  const g = byGroup(t.group), n = g[g.indexOf(t) + 1];
+  if (!n || t.group === 'found') return null;
+  return isSingle(t, u) ? [n, 0] : u < 0 ? [n, -1] : null;
+}
+function start(qs, name, s) {
   T.lastQs = qs;
-  // خلط الخيارات في كل محاولة (الإجابة الصحيحة لا تبقى في مكان ثابت)
-  qs = qs.map(q => { const idx = q.o.map((_, i) => i).sort(() => Math.random() - .5); return { ...q, o: idx.map(i => q.o[i]), c: idx.indexOf(q.c) }; });
-  Q = qs; I = 0; score = 0; wrong = []; fixed = []; kindStat = {}; T.runName = name; t0 = Date.now();
+  // خلط الخيارات في كل محاولة (الإجابة الصحيحة لا تبقى في مكان ثابت)، وعند الإكمال يبقى الترتيب المحفوظ
+  if (RUN) { RUN.sig = sigOf(qs); if (!s) Runs.del(RUN.key); }
+  order = s ? s.ord : qs.map(q => { const a = q.o.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; });
+  Q = qs.map((q, n) => ({ ...q, o: order[n].map(i => q.o[i]), c: order[n].indexOf(q.c) }));
+  I = s ? s.i : 0; score = s ? s.score : 0; wrong = s ? s.w : []; fixed = []; kindStat = s ? s.ks : {}; T.runName = name; t0 = Date.now() - (s ? s.sec * 1000 : 0);
   clearInterval(timer); timer = setInterval(() => { const s = (Date.now() - t0) / 1000 | 0; const el = $('#tm'); if (el) el.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }, 1000);
-  ask();
+  I < Q.length ? ask() : finish();
 }
 function stemHTML(q, done) {
   const kd = KINDS[q.k] ? `<span class="kd">${KINDS[q.k]}</span>` : '';
@@ -271,6 +422,7 @@ function answer(i) {
   const q = Q[I], ok = i === q.c, k = q.kind || KINDS[q.k] || T.cat || 'عام';
   (kindStat[k] ||= [0, 0]); kindStat[k][1]++;
   if (ok) { score++; kindStat[k][0]++; if (q.due) fixed.push(q.h); } else wrong.push({ q, kind: k, chose: q.o[i] });
+  saveRun();
   $$('.op').forEach((b, j) => { b.disabled = true; if (j === q.c) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
   $('#qq').innerHTML = stemHTML(q, true);
   $('#after').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '✔ إجابة صحيحة' : '✘ الإجابة الصحيحة: ' + esc(q.o[q.c])}</div>${shahid(q)}${whyText(q) ? `<div class="why">${esc(q.x)}</div>` : ''}
@@ -279,19 +431,19 @@ function answer(i) {
 }
 async function finish() {
   clearInterval(timer);
-  const sec = TESTS.filter(t => t.section === T.section && !t.soon);
-  const nextT = sec[sec.findIndex(t => t.id === T.id) + 1] || null;
+  const nextT = nextRun();
   const pct = Math.round(score / Q.length * 100), seconds = (Date.now() - t0) / 1000 | 0;
   const payload = { phone: ME.student.phone, testId: T.id, title: T.runName, section: T.section, cat: T.cat || '', total: Q.length, correct: score, pct, seconds, detail: JSON.stringify(kindStat),
     miss: wrong.map(({ q: { h, kind, due, ...q }, ...w }) => ({ h: h || qHash(q), ...w, q })), fix: fixed };
   $('#qStage').innerHTML = `<div class="res"><div class="big">${ar(pct)}٪</div><p style="font-weight:600;font-size:18px">${ar(score)} من ${ar(Q.length)} • ${ar(Math.round(seconds / 60))} دقيقة</p>
     <p>${pct >= 90 ? 'ممتاز! أداء متمكن 🌟' : pct >= 70 ? 'أحسنت، واصل 💪' : 'لا بأس، راجع الأخطاء وأعد المحاولة 🔁'}</p>
     <div class="sync" id="sync">⏳ جارٍ حفظ نتيجتك…</div>
-    <div class="row">${nextT ? `<button class="btn g" id="nextT">${esc(nextT.title)} ←</button>` : ''}<button class="btn l" id="again">إعادة</button><button class="btn n" id="home">اللوحة</button></div></div>
+    <div class="row">${nextT ? `<button class="btn g" id="nextT">التالي: ${esc(isSingle(...nextT) ? 'اختبار ' + ar(nextT[0].from + nextT[1]) : nextT[1] < 0 ? nextT[0].title : nextT[0].list[nextT[1]][0])} ←</button>` : ''}<button class="btn l" id="again">إعادة</button><button class="btn n" id="home">الرئيسية</button></div></div>
     ${wrong.length ? `<div class="miss"><h4>راجع أخطاءك (محفوظة في «أخطائي»):</h4>${wrong.map(({ q, chose }) => `<div>${esc(qText(q))}<br><span class="weak">اخترت: ${esc(chose)}</span> ← <b style="color:var(--green)">${esc(q.o[q.c])}</b>${shahid(q)}</div>`).join('')}</div>` : ''}`;
-  if (nextT) $('#nextT').onclick = () => openTest(nextT.id);
-  $('#again').onclick = () => start(T.lastQs, T.runName); $('#home').onclick = () => $('#qBack').click();
+  if (nextT) $('#nextT').onclick = () => openTest(...nextT);
+  $('#again').onclick = () => start(T.lastQs, T.runName); $('#home').onclick = () => go('home');
   if (pct >= 90) confetti();
+  const done = RUN?.key; if (done) Runs.del(done); // النتيجة تُرسل الآن أو تنتظر في الطابور
   const r = await api('submit', payload);
   LocalMiss.add((r.ok ? r.miss : ME.miss) ? [] : payload.miss, payload.fix);
   if (r.ok) {

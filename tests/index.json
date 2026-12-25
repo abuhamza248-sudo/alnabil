@@ -1,13 +1,153 @@
 [
  {
-  "id": "qudrat-units",
-  "title": "اختبارات أقسام الطلاب بترتيب الوحدات",
+  "id": "combined-01",
+  "title": "اختبارات مجمعة ١",
   "section": "qudrat",
-  "cat": "شامل لفظي",
+  "cat": "الوحدات ١–١٠",
   "icon": "📚",
-  "color": "#0F2F55",
-  "count": 1746,
-  "units": 142
+  "color": "#DD4245",
+  "count": 127,
+  "units": 10
+ },
+ {
+  "id": "combined-02",
+  "title": "اختبارات مجمعة ٢",
+  "section": "qudrat",
+  "cat": "الوحدات ١١–٢٠",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 119,
+  "units": 10
+ },
+ {
+  "id": "combined-03",
+  "title": "اختبارات مجمعة ٣",
+  "section": "qudrat",
+  "cat": "الوحدات ٢١–٣٠",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 118,
+  "units": 10
+ },
+ {
+  "id": "combined-04",
+  "title": "اختبارات مجمعة ٤",
+  "section": "qudrat",
+  "cat": "الوحدات ٣١–٤٠",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 127,
+  "units": 10
+ },
+ {
+  "id": "combined-05",
+  "title": "اختبارات مجمعة ٥",
+  "section": "qudrat",
+  "cat": "الوحدات ٤١–٥٠",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 120,
+  "units": 10
+ },
+ {
+  "id": "combined-06",
+  "title": "اختبارات مجمعة ٦",
+  "section": "qudrat",
+  "cat": "الوحدات ٥١–٦٠",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 118,
+  "units": 10
+ },
+ {
+  "id": "combined-07",
+  "title": "اختبارات مجمعة ٧",
+  "section": "qudrat",
+  "cat": "الوحدات ٦١–٧٠",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 125,
+  "units": 10
+ },
+ {
+  "id": "combined-08",
+  "title": "اختبارات مجمعة ٨",
+  "section": "qudrat",
+  "cat": "الوحدات ٧١–٨٠",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 129,
+  "units": 10
+ },
+ {
+  "id": "combined-09",
+  "title": "اختبارات مجمعة ٩",
+  "section": "qudrat",
+  "cat": "الوحدات ٨١–٩٠",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 108,
+  "units": 10
+ },
+ {
+  "id": "combined-10",
+  "title": "اختبارات مجمعة ١٠",
+  "section": "qudrat",
+  "cat": "الوحدات ٩١–١٠٠",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 88,
+  "units": 10
+ },
+ {
+  "id": "combined-11",
+  "title": "اختبارات مجمعة ١١",
+  "section": "qudrat",
+  "cat": "الوحدات ١٠١–١١٠",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 124,
+  "units": 10
+ },
+ {
+  "id": "combined-12",
+  "title": "اختبارات مجمعة ١٢",
+  "section": "qudrat",
+  "cat": "الوحدات ١١١–١٢٠",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 138,
+  "units": 10
+ },
+ {
+  "id": "combined-13",
+  "title": "اختبارات مجمعة ١٣",
+  "section": "qudrat",
+  "cat": "الوحدات ١٢١–١٣٠",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 122,
+  "units": 10
+ },
+ {
+  "id": "combined-14",
+  "title": "اختبارات مجمعة ١٤",
+  "section": "qudrat",
+  "cat": "الوحدات ١٣١–١٤٠",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 108,
+  "units": 10
+ },
+ {
+  "id": "combined-15",
+  "title": "اختبارات مجمعة ١٥",
+  "section": "qudrat",
+  "cat": "الوحدات ١٤١–١٤٢",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 75,
+  "units": 2
  },
  {
   "id": "qudrat-tanazor",

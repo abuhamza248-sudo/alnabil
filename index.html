@@ -254,7 +254,7 @@ function start(qs, name) {
 function stemHTML(q, done) {
   const kd = KINDS[q.k] ? `<span class="kd">${KINDS[q.k]}</span>` : '';
   if (q.t) return kd + q.t.split(/(\[[^\]]+\])/).map(p => p[0] === '[' ? (done ? `<span class="ans">${esc(p.slice(1, -1))}</span>` : '<span class="gap">……</span>') : esc(p)).join('');
-  return kd + (q.pt ? `<div class="pt">📄 ${esc(q.pt)}</div>` : '') + (q.e && q.k !== 'Q' ? `<div class="ev">${esc(q.e)}</div>` : '') + `<div class="stem ${q.k || ''}">${esc(q.s || '')}</div>` + (q.img ? `<img src="${esc(q.img)}" alt="">` : '');
+  return kd + (q.pt ? `<div class="pt">📄 ${esc(q.pt)}</div>` : '') + (q.e ? `<div class="ev">${esc(q.e)}</div>` : '') + `<div class="stem ${q.k || ''}">${esc(q.s || '')}</div>` + (q.img ? `<img src="${esc(q.img)}" alt="">` : '');
 }
 // موضع الشاهد: يظهر بعد الإجابة في أسئلة استيعاب المقروء
 const shahid = q => q.k === 'Q' && q.e ? `<div class="ev"><b>📍 موضع الشاهد في النص:</b><br>${esc(q.e)}</div>` : '';

@@ -265,7 +265,7 @@ function ask() {
   $('#qStage').innerHTML = `<div class="qbar"><span class="tm" id="tm">0:00</span><span class="cnt">${ar(I + 1)} / ${ar(Q.length)}</span></div>
     <div class="prog"><i style="width:${I / Q.length * 100}%"></i></div><div class="qname">${esc(T.runName)}</div>
     <div class="q" id="qq">${stemHTML(q)}</div>
-    <div class="ops">${q.o.map((o, i) => `<button class="op" data-i="${i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join('')}</div><div id="after">${I && PICK[I] === undefined ? '<div class="row"><button class="btn l" id="pv">→ السؤال السابق</button></div>' : ''}</div>`;
+    <div class="ops">${q.o.map((o, i) => `<button class="op" data-i="${i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join('')}</div><div id="after">${I && PICK[I] === undefined ? '<div class="row"><button class="btn n" id="pv">→ السؤال السابق</button></div>' : ''}</div>`;
   $$('.op').forEach(b => b.onclick = () => answer(+b.dataset.i));
   bindPrev();
   if (PICK[I] !== undefined) reveal(PICK[I]);
@@ -283,7 +283,7 @@ function reveal(i) {
   $$('.op').forEach((b, j) => { b.disabled = true; if (j === q.c) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
   $('#qq').innerHTML = stemHTML(q, true);
   $('#after').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '✔ إجابة صحيحة' : '✘ الإجابة الصحيحة: ' + esc(q.o[q.c])}</div>${shahid(q)}${whyText(q) ? `<div class="why">${esc(q.x)}</div>` : ''}
-    <div class="row">${I ? '<button class="btn l" id="pv">→ السؤال السابق</button>' : ''}<button class="btn ${I + 1 < Q.length ? '' : 'g'}" id="nx">${I + 1 < Q.length ? 'السؤال التالي ←' : 'عرض النتيجة'}</button></div>`;
+    <div class="row">${I ? '<button class="btn n" id="pv">→ السؤال السابق</button>' : ''}<button class="btn ${I + 1 < Q.length ? '' : 'g'}" id="nx">${I + 1 < Q.length ? 'السؤال التالي ←' : 'عرض النتيجة'}</button></div>`;
   bindPrev();
   $('#nx').onclick = () => { I++; I < Q.length ? ask() : finish(); }; $('#nx').focus();
 }

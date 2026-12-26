@@ -247,7 +247,7 @@ function start(qs, name) {
   T.lastQs = qs;
   // خلط الخيارات في كل محاولة (الإجابة الصحيحة لا تبقى في مكان ثابت)
   qs = qs.map(q => { const idx = q.o.map((_, i) => i).sort(() => Math.random() - .5); return { ...q, o: idx.map(i => q.o[i]), c: idx.indexOf(q.c) }; });
-  Q = qs; I = 0; score = 0; wrong = []; fixed = []; kindStat = {}; T.runName = name; t0 = Date.now();
+  Q = qs; I = 0; PICK = []; score = 0; wrong = []; fixed = []; kindStat = {}; T.runName = name; t0 = Date.now();
   clearInterval(timer); timer = setInterval(() => { const s = (Date.now() - t0) / 1000 | 0; const el = $('#tm'); if (el) el.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }, 1000);
   ask();
 }
@@ -259,22 +259,32 @@ function stemHTML(q, done) {
 // موضع الشاهد: يظهر بعد الإجابة في أسئلة استيعاب المقروء
 const shahid = q => q.k === 'Q' && q.e ? `<div class="ev"><b>📍 موضع الشاهد في النص:</b><br>${esc(q.e)}</div>` : '';
 const whyText = q => q.k === 'Q' && q.e && q.x === 'الشاهد: ' + q.e ? '' : q.x;
+let PICK = []; // اختيار الطالب في كل سؤال، للرجوع إليه دون تغيير النتيجة
 function ask() {
   const q = Q[I];
   $('#qStage').innerHTML = `<div class="qbar"><span class="tm" id="tm">0:00</span><span class="cnt">${ar(I + 1)} / ${ar(Q.length)}</span></div>
     <div class="prog"><i style="width:${I / Q.length * 100}%"></i></div><div class="qname">${esc(T.runName)}</div>
     <div class="q" id="qq">${stemHTML(q)}</div>
-    <div class="ops">${q.o.map((o, i) => `<button class="op" data-i="${i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join('')}</div><div id="after"></div>`;
+    <div class="ops">${q.o.map((o, i) => `<button class="op" data-i="${i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join('')}</div><div id="after">${I && PICK[I] === undefined ? '<div class="row"><button class="btn l" id="pv">→ السؤال السابق</button></div>' : ''}</div>`;
   $$('.op').forEach(b => b.onclick = () => answer(+b.dataset.i));
+  bindPrev();
+  if (PICK[I] !== undefined) reveal(PICK[I]);
 }
+function bindPrev() { const b = $('#pv'); if (b) b.onclick = () => { I--; ask(); }; }
 function answer(i) {
   const q = Q[I], ok = i === q.c, k = q.kind || KINDS[q.k] || T.cat || 'عام';
   (kindStat[k] ||= [0, 0]); kindStat[k][1]++;
   if (ok) { score++; kindStat[k][0]++; if (q.due) fixed.push(q.h); } else wrong.push({ q, kind: k, chose: q.o[i] });
+  PICK[I] = i;
+  reveal(i);
+}
+function reveal(i) {
+  const q = Q[I], ok = i === q.c;
   $$('.op').forEach((b, j) => { b.disabled = true; if (j === q.c) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
   $('#qq').innerHTML = stemHTML(q, true);
   $('#after').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '✔ إجابة صحيحة' : '✘ الإجابة الصحيحة: ' + esc(q.o[q.c])}</div>${shahid(q)}${whyText(q) ? `<div class="why">${esc(q.x)}</div>` : ''}
-    <div class="row"><button class="btn ${I + 1 < Q.length ? '' : 'g'}" id="nx">${I + 1 < Q.length ? 'السؤال التالي ←' : 'عرض النتيجة'}</button></div>`;
+    <div class="row">${I ? '<button class="btn l" id="pv">→ السؤال السابق</button>' : ''}<button class="btn ${I + 1 < Q.length ? '' : 'g'}" id="nx">${I + 1 < Q.length ? 'السؤال التالي ←' : 'عرض النتيجة'}</button></div>`;
+  bindPrev();
   $('#nx').onclick = () => { I++; I < Q.length ? ask() : finish(); }; $('#nx').focus();
 }
 async function finish() {

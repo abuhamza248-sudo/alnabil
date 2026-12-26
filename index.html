@@ -231,7 +231,7 @@ $('#qBack').onclick = () => { clearInterval(timer); show('vHome'); render(); };
 async function openTest(id) {
   const meta = TESTS.find(t => t.id === id);
   show('vQuiz'); $('#qTitle').textContent = meta.title; $('#qStage').innerHTML = '<div class="empty">جارٍ تحميل الاختبار…</div>';
-  try { T = await (await fetch(`tests/${id}.json?v=20261225c`)).json(); } catch { $('#qStage').innerHTML = '<div class="empty">تعذر تحميل الاختبار. تحقق من الاتصال.</div>'; return; }
+  try { T = await (await fetch(`tests/${id}.json?v=20261226a`)).json(); } catch { $('#qStage').innerHTML = '<div class="empty">تعذر تحميل الاختبار. تحقق من الاتصال.</div>'; return; }
   T = { ...meta, ...T };
   const units = T.units || [{ n: T.title, q: T.questions || T.q }];
   if (units.length === 1) return start(units[0].q, T.title);
@@ -257,7 +257,7 @@ function stemHTML(q, done) {
   return kd + (q.pt ? `<div class="pt">📄 ${esc(q.pt)}</div>` : '') + (q.p ? `<div class="ev">📜 ${esc(q.p)}</div>` : '') + (q.e ? `<div class="ev">${esc(q.e)}</div>` : '') + `<div class="stem ${q.k || ''}">${esc(q.s || '')}</div>` + (q.img ? `<img src="${esc(q.img)}" alt="">` : '');
 }
 // موضع الشاهد: يظهر بعد الإجابة في أسئلة استيعاب المقروء
-const shahid = q => q.k === 'Q' && q.e ? `<div class="ev"><b>📍 موضع الشاهد في النص:</b><br>${esc(q.e)}</div>` : '';
+const shahid = q => q.k === 'Q' && q.e ? `<div class="ev"><b>📍 ${q.g ? 'نص متوقع، ليس من الملحق' : 'موضع الشاهد في النص'}:</b><br>${esc(q.e)}</div>` : '';
 const whyText = q => q.k === 'Q' && q.e && q.x === 'الشاهد: ' + q.e ? '' : q.x;
 let PICK = []; // اختيار الطالب في كل سؤال، للرجوع إليه دون تغيير النتيجة
 function ask() {

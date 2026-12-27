@@ -5,7 +5,7 @@ const DEMO = !CFG.API;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const ar = n => String(n).replace(/[<>&]/g, '').replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 
 /* توحيد رقم الجوال السعودي إلى صيغة 05xxxxxxxx */
 function normPhone(p) {
@@ -167,3 +167,59 @@ function confetti() {
     if (++f < 150) requestAnimationFrame(loop); else c.remove();
   })();
 }
+
+/* ===== الانتقال من الرابط القديم http إلى الآمن https =====
+ * المتصفح يفصل تخزين الرابطين، فتُنقل أخطاء الطالب واختباراته غير المكتملة داخل الرابط بعد علامة # (لا تُرسل إلى أي خادم).
+ * النسخة القديمة تبقى مكانها، ولكل جهاز رمز يمنع استيرادها مرتين. ترجع true إذا كانت الصفحة تغادر الآن. */
+const Move = {
+  HOST: 'alnabil.mgtech.online',
+  async pipe(data, stream) { return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer()); },
+  async pack(o) {
+    const b = await Move.pipe(JSON.stringify(o), new CompressionStream('gzip'));
+    let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  },
+  async unpack(t) {
+    const b = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(await Move.pipe(b, new DecompressionStream('gzip'))));
+  },
+  read(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } },
+  async leave() {
+    let hash = '';
+    try {
+      let id = localStorage.getItem('nabil_moved');
+      if (!id) localStorage.setItem('nabil_moved', id = Math.random().toString(36).slice(2) + Date.now().toString(36));
+      const o = { id, phone: Move.read('nabil_me', {}).student?.phone || '', box: Move.read('nabil_outbox', []), ev: {}, run: {} };
+      Object.keys(localStorage).forEach(k => { const m = /^nabil_(ev|run)_(05\d{8})$/.exec(k); if (m) o[m[1]][m[2]] = Move.read(k, null); });
+      if (o.phone || o.box.length || Object.keys(o.ev).length || Object.keys(o.run).length) hash = '#move=' + await Move.pack(o);
+      if (hash.length > 1500000) { o.run = {}; hash = '#move=' + await Move.pack(o); }
+    } catch { hash = ''; }
+    location.replace('https://' + Move.HOST + location.pathname + location.search + hash);
+  },
+  /* الرابط قد يكتبه أي شخص، فلا يُقبل منه إلا ما يطابق الشكل المتوقع */
+  async arrive(t) {
+    history.replaceState(null, '', location.pathname + location.search);
+    let o; try { o = await Move.unpack(t); } catch { return; }
+    const seen = Move.read('nabil_from', []), num = x => +x || 0, isQ = q => q && Array.isArray(q.o) && q.o.length > 1 && q.o[q.c] !== undefined;
+    if (!o || typeof o.id !== 'string' || seen.includes(o.id)) return;
+    const put = (k, v) => localStorage.setItem(k, JSON.stringify(v)), day = d => /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(new Date(d));
+    const add = (old, list) => { const s = new Set(old.map(x => JSON.stringify(x))); return [...old, ...list.filter(x => !s.has(JSON.stringify(x)))]; };
+    try {
+      const phones = x => Object.entries(x || {}).filter(([p]) => /^05\d{8}$/.test(p));
+      phones(o.ev).forEach(([p, L]) => { if (!Array.isArray(L)) return;
+        const k = 'nabil_ev_' + p; put(k, add(Move.read(k, []), L.filter(e => e && typeof e.h === 'string' && day(e.date) && (e.ok || isQ(e.q)))).sort((a, b) => a.date.localeCompare(b.date))); });
+      phones(o.run).forEach(([p, R]) => {
+        const k = 'nabil_run_' + p, m = Move.read(k, {});
+        Object.entries(R || {}).forEach(([id, r]) => {
+          if (!r || !Array.isArray(r.pick) || !Array.isArray(r.ord) || !r.ord.every(Array.isArray) || !Array.isArray(r.w) || !r.w.every(w => w && isQ(w.q)) || !day(r.day)) return;
+          const v = { ...r, i: num(r.i), n: num(r.n), score: num(r.score), sec: num(r.sec), at: num(r.at), pick: r.pick.map(num), ord: r.ord.map(a => a.map(num)), ks: r.ks && typeof r.ks === 'object' ? r.ks : {} };
+          if (!m[id] || m[id].at < v.at) m[id] = v;
+        });
+        put(k, m);
+      });
+      if (Array.isArray(o.box) && o.box.length) put('nabil_outbox', add(Move.read('nabil_outbox', []), o.box.filter(x => x && /^05\d{8}$/.test(x.phone) && +x.total > 0)));
+      put('nabil_from', [...seen, o.id].slice(-20));
+      if (/^05\d{8}$/.test(o.phone) && !localStorage.getItem('nabil_me')) return o.phone;
+    } catch {}
+  }
+};

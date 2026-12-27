@@ -1,8 +1,9 @@
 /**
  * منصة النبيل — خادم Google Sheets
+ * لا تلصق هذا الملف في جوجل. الصق Loader.gs مرة واحدة، وهو يقرأ هذا الملف من جيت هاب ويتحدث وحده خلال دقائق.
  * ------------------------------------------------------------
  * 1) افتح Google Sheet جديد ← الإضافات (Extensions) ← Apps Script
- * 2) احذف أي كود موجود والصق هذا الملف كاملًا ثم احفظ
+ * 2) احذف أي كود موجود والصق ملف Loader.gs كاملًا ثم احفظ
  * 3) اختر الدالة setup من القائمة العلوية واضغط "تشغيل" (Run) ووافق على الأذونات
  * 4) Deploy ← New deployment ← Web app
  *      Execute as: Me    |    Who has access: Anyone
@@ -176,7 +177,7 @@ function saveMistakes(d, phone, name, k) {
 }
 
 /* ================= واجهة المنصة ================= */
-function doGet() { return out({ ok: true, name: 'Nabil API' }); }
+function doGet() { return out({ ok: true, name: 'Nabil API', v: 2 }); }
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);

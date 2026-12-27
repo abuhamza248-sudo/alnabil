@@ -165,13 +165,13 @@ function mistakes(d) {
 }
 function saveMistakes(d, phone, name, k) {
   const now = new Date(), title = txt(d.title, 200), out = [];
-  (Array.isArray(d.miss) ? d.miss : []).slice(0, 500).forEach(m => {
+  (Array.isArray(d.miss) ? d.miss : []).slice(0, 3000).forEach(m => {
     if (!m || !m.h || !m.q || !Array.isArray(m.q.o)) return;
     const q = m.q, data = JSON.stringify(q); if (data.length > 20000) return;
     const text = (q.pt ? '(نص: ' + q.pt + ') ' : '') + (q.s || String(q.t || '').replace(/\[[^\]]*\]/g, '……'));
     out.push([now, k, phone, name, txt(m.kind, 60), txt(text, 1500), txt(m.chose, 500), txt(q.o[q.c], 500), txt(q.x, 1500), WRONG, title, txt(m.h, 40), data]);
   });
-  (Array.isArray(d.fix) ? d.fix : []).slice(0, 500).forEach(h => out.push([now, k, phone, name, '', '', '', '', '', FIXED, title, txt(h, 40), '']));
+  (Array.isArray(d.fix) ? d.fix : []).slice(0, 3000).forEach(h => out.push([now, k, phone, name, '', '', '', '', '', FIXED, title, txt(h, 40), '']));
   if (out.length) { const s = sheet('mistakes'); s.getRange(s.getLastRow() + 1, 1, out.length, out[0].length).setValues(out); }
 }
 
@@ -194,12 +194,13 @@ function pack(phone) {
   return { ok: true, student: { name: s.name, phone: s.phone, level: s.level }, plan: getPlans()[phone] || null, results: getResults(phone, 120) };
 }
 function submit(d) {
-  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, retry: true, error: 'الخادم مزدحم، وستُرسل النتيجة تلقائيًا لاحقًا.' };
   try {
     const phone = normPhone(d.phone), before = pack(phone);
     if (!before.ok) return before;
     const k = today(), wasMet = metPlan(dayStats(before.results, k), before.plan);
-    const total = Math.max(0, Math.min(500, +d.total || 0)), correct = Math.max(0, Math.min(total, +d.correct || 0));
+    const total = Math.max(0, Math.min(3000, +d.total || 0)), correct = Math.max(0, Math.min(total, +d.correct || 0));
     const pct = total ? Math.round(correct / total * 100) : 0;
     sheet('results').appendRow([new Date(), k, phone, before.student.name, String(d.testId || ''), String(d.title || ''), String(d.section || ''), String(d.cat || ''), total, correct, pct, +d.seconds || 0, String(d.detail || '').slice(0, 500)]);
     saveMistakes(d, phone, before.student.name, k);

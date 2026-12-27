@@ -131,15 +131,22 @@ async function api(action, data = {}) {
   }
 }
 
+/* خلل مؤقت في الخادم (ليس رفضًا للطالب)، وازدحام لم تُحفظ فيه النتيجة فيُعاد إرسالها */
+const SERVER_ERR = r => /^خطأ في الخادم/.test(r.error || '');
+const RETRY = r => !!r.retry || (SERVER_ERR(r) && /lock/i.test(r.error));
+
 /* طابور النتائج غير المرسلة (عند انقطاع النت) */
 const Outbox = {
   all: () => JSON.parse(localStorage.getItem('nabil_outbox') || '[]'),
   push(x) { const a = Outbox.all(); a.push(x); localStorage.setItem('nabil_outbox', JSON.stringify(a)); },
   async flush() {
     const a = Outbox.all(); if (!a.length || DEMO) return;
-    const left = [];
-    for (const x of a) { const r = await api('submit', x); if (!r.ok && r.offline) left.push(x); }
-    localStorage.setItem('nabil_outbox', JSON.stringify(left));
+    for (const x of a) {
+      const r = await api('submit', x); if (!r.ok && (r.offline || RETRY(r))) continue;
+      // تُحذف وحدها من أحدث نسخة، حتى لا تضيع نتيجة أُضيفت أثناء الإرسال
+      const k = JSON.stringify(x), now = Outbox.all(), i = now.findIndex(y => JSON.stringify(y) === k);
+      if (i >= 0) { now.splice(i, 1); localStorage.setItem('nabil_outbox', JSON.stringify(now)); }
+    }
   }
 };
 

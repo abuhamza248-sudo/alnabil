@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="assets/logo-256.webp">
 <meta name="theme-color" content="#0F2F55">
 <link rel="preload" href="assets/fonts/readex-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=20261225d">
+<link rel="stylesheet" href="assets/app.css?v=20261227f">
 </head>
 <body>
 
@@ -96,10 +96,10 @@
   <main class="quiz" id="qStage"></main>
 </section>
 
-<script src="assets/config.js?v=20261225d"></script>
-<script src="assets/core.js?v=20261225d"></script>
+<script src="assets/config.js?v=20261227f"></script>
+<script src="assets/core.js?v=20261227f"></script>
 <script>
-const V = '20261225d';
+const V = '20261227f';
 let ME = null, TESTS = [];
 const KINDS = { A: 'تناظر لفظي', C: 'إكمال الجمل', X: 'الخطأ السياقي', O: 'المفردة الشاذة', Q: 'استيعاب المقروء' };
 const LET = ['أ', 'ب', 'ج', 'د', 'هـ'];
@@ -140,7 +140,7 @@ async function enter() {
   history.replaceState({ s: 'home' }, ''); route('home'); loadIndex();
   Outbox.flush();
   // تحديث صامت من الخادم مرة واحدة عند فتح اللوحة
-  api('login', { phone: ME.student.phone }).then(r => { if (r.ok) { ME = r; localStorage.setItem('nabil_me', JSON.stringify(r)); if (AT === 'home') render(); } else if (!r.offline) { $('#logout').click(); toast(r.error, 5000); } });
+  api('login', { phone: ME.student.phone }).then(r => { if (r.ok) { ME = r; localStorage.setItem('nabil_me', JSON.stringify(r)); if (AT === 'home') render(); } else if (!r.offline && !SERVER_ERR(r)) { $('#logout').click(); toast(r.error, 5000); } });
 }
 function render() {
   const S = summarize(ME.results || [], ME.plan), P = ME.plan;
@@ -184,9 +184,8 @@ const runTitle = (t, u) => u < 0 ? t.title : isSingle(t, u) ? `اختبار ${ar
 function bestMap() {
   const m = {};
   (ME.results || []).forEach(r => {
-    const s = String(r.title || ''), i = s.indexOf(' — '); let id = r.testId, n = i < 0 ? '' : s.slice(i + 3);
-    if (id === 'combined-15') { if (!n) return; if (n.startsWith('ملحق')) { id = 'mulhaq-1'; n = ''; } else id = 'combined-14'; }
-    else if (id === 'combined-14' && !n && +r.total === 108) return; // المجموعة ١٤ قبل ضم الاختبار ١٤١ إليها
+    const s = String(r.title || ''), i = s.indexOf(' — '); const id = r.testId, n = i < 0 ? '' : s.slice(i + 3);
+    if (!n && +r.total !== byId(id)?.count) return; // درجة الكل قبل إضافة أسئلة جديدة لا تُقارن بالحالية
     const k = id + '|' + n; m[k] = Math.max(m[k] ?? 0, +r.pct);
   });
   return (t, u) => m[t.id + '|' + (u < 0 ? '' : t.list[u][0])];
@@ -221,13 +220,13 @@ async function openLib(p) {
   } else if (p === 'master') {
     title('الماستر كورس'); const n = M.reduce((a, t) => a + t.list.length, 0);
     L.innerHTML = cards(card('data-go="singles"', 'var(--sky)', '📝', 'اختبارات منفردة', `${ar(n)} اختبارًا، كل اختبار بدرجته`) +
-      card('data-go="groups"', 'var(--gold)', '📚', 'اختبارات مجمعة', `${ar(M.length)} مجموعة، كل ١٠ اختبارات بدرجة واحدة`) +
-      card('data-go="annex"', 'var(--green)', '📌', 'الملاحق: أحدث الأسئلة', `${ar(A.length)} ملاحق مقسمة حسب نوع السؤال`));
+      card('data-go="groups"', 'var(--gold)', '📚', 'اختبارات مجمعة', `${ar(M.length)} اختبارًا مجمعًا، كل ١٠ بدرجة واحدة`) +
+      (A.length ? card('data-go="annex"', 'var(--green)', '📌', 'الملاحق: أحدث الأسئلة', `${ar(A.length)} ملاحق مقسمة حسب نوع السؤال`) : ''));
   } else if (p === 'singles') {
     title('اختبارات منفردة');
     L.innerHTML = `<input class="find" id="uFind" type="search" placeholder="ابحث برقم الاختبار أو اسمه" style="margin-top:16px"><div class="units" id="uList"></div>`;
     const all = M.flatMap(t => t.list.map((x, u) => ({ t, u, no: t.from + u, n: x[0], c: x[1] })));
-    const draw = f => $('#uList').innerHTML = all.filter(x => !f || (/^\d+$/.test(f) ? String(x.no).startsWith(f) : x.n.includes(f)))
+    const draw = f => $('#uList').innerHTML = all.filter(x => !f || (/^\d+$/.test(f) ? x.no === +f : x.n.includes(f)))
       .map(x => unitRow(x.t, x.u, ar(x.no), x.n, x.c, best)).join('') || '<div class="empty">لا يوجد اختبار بهذا الاسم</div>';
     draw(''); $('#uFind').oninput = e => draw(west(e.target.value.trim()));
   } else if (p === 'groups') {
@@ -354,13 +353,13 @@ const FILES = {};
 const getFile = id => FILES[id] ||= fetch(`tests/${id}.json?v=${V}`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => j.units).catch(e => { delete FILES[id]; throw e; });
 async function questions(t, u) {
   if (t.per) {
-    if (u >= 0) return (await getFile(`${t.id}-${Math.floor(u / t.per) + 1}`))[u % t.per].q;
-    const parts = await Promise.all(Array.from({ length: Math.ceil(t.list.length / t.per) }, (_, i) => getFile(`${t.id}-${i + 1}`)));
+    if (u >= 0) return (await getFile(`parts/${t.id}-${Math.floor(u / t.per) + 1}`))[u % t.per].q;
+    const parts = await Promise.all(Array.from({ length: Math.ceil(t.list.length / t.per) }, (_, i) => getFile(`parts/${t.id}-${i + 1}`)));
     return parts.flat().flatMap(x => x.q);
   }
   const units = await getFile(t.id);
   if (u < 0) return units.flatMap(x => x.q);
-  return t.kinds ? units[0].q.filter(q => q.k === t.kinds[u]) : units[u].q;
+  return units[u].q;
 }
 async function openTest(t, u, resume) {
   const run = RUN = { t, u, key: t.id + '|' + u }, title = runTitle(t, u);
@@ -373,16 +372,16 @@ async function openTest(t, u, resume) {
   if (RUN !== run || AT !== 'quiz') return; // خرج الطالب أثناء التحميل
   T = { ...t };
   let s = Runs.get(t, u);
-  if (s && (s.n !== qs.length || s.sig !== sigOf(qs))) { Runs.del(run.key); s = null; } // تغيّرت الأسئلة بعد الحفظ
+  if (s && (!s.pick || s.sig !== sigOf(qs))) { Runs.del(run.key); s = null; } // تغيّرت الأسئلة بعد الحفظ
   if (!s) return start(qs, title);
   if (resume) return start(qs, title, s);
   $('#qStage').innerHTML = `<div class="res"><p style="font-weight:700;font-size:20px;margin-top:0">${esc(title)}</p><p>أجبت عن ${ar(s.i)} من ${ar(s.n)}</p>
     <div class="row"><button class="btn g" id="cont">أكمل من حيث توقفت</button><button class="btn l" id="fresh">ابدأ من جديد</button></div></div>`;
   $('#cont').onclick = () => start(qs, title, s); $('#fresh').onclick = () => start(qs, title);
 }
-const sigOf = qs => qHash(qs[0]) + qHash(qs[qs.length - 1]);
+const sigOf = qs => qHash({ s: qs.map(q => qHash(q) + q.c).join(), o: [] }); // أي تعديل في الأسئلة أو الإجابات يبدأ الاختبار من جديد
 function saveRun() {
-  if (RUN) Runs.put(RUN.key, { i: I + 1, n: Q.length, sig: RUN.sig, ord: order, score, w: wrong, ks: kindStat, sec: (Date.now() - t0) / 1000 | 0, name: T.runName, day: dayKey(), at: Date.now() });
+  if (RUN) Runs.put(RUN.key, { i: PICK.length, pick: PICK, n: Q.length, sig: RUN.sig, ord: order, score, w: wrong, ks: kindStat, sec: (Date.now() - t0) / 1000 | 0, name: T.runName, day: dayKey(), at: Date.now() });
 }
 /* الاختبار التالي من النوع نفسه */
 function nextRun() {
@@ -398,35 +397,45 @@ function start(qs, name, s) {
   if (RUN) { RUN.sig = sigOf(qs); if (!s) Runs.del(RUN.key); }
   order = s ? s.ord : qs.map(q => { const a = q.o.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; });
   Q = qs.map((q, n) => ({ ...q, o: order[n].map(i => q.o[i]), c: order[n].indexOf(q.c) }));
-  I = s ? s.i : 0; score = s ? s.score : 0; wrong = s ? s.w : []; fixed = []; kindStat = s ? s.ks : {}; T.runName = name; t0 = Date.now() - (s ? s.sec * 1000 : 0);
+  PICK = s ? s.pick : []; I = PICK.length; score = s ? s.score : 0; wrong = s ? s.w : []; fixed = []; kindStat = s ? s.ks : {}; T.runName = name; t0 = Date.now() - (s ? s.sec * 1000 : 0);
   clearInterval(timer); timer = setInterval(() => { const s = (Date.now() - t0) / 1000 | 0; const el = $('#tm'); if (el) el.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }, 1000);
   I < Q.length ? ask() : finish();
 }
 function stemHTML(q, done) {
   const kd = KINDS[q.k] ? `<span class="kd">${KINDS[q.k]}</span>` : '';
   if (q.t) return kd + q.t.split(/(\[[^\]]+\])/).map(p => p[0] === '[' ? (done ? `<span class="ans">${esc(p.slice(1, -1))}</span>` : '<span class="gap">……</span>') : esc(p)).join('');
-  return kd + (q.pt ? `<div class="pt">📄 ${esc(q.pt)}</div>` : '') + (q.p ? `<div class="ev">📜 ${esc(q.p)}</div>` : '') + (q.e ? `<div class="ev">${esc(q.e)}</div>` : '') + `<div class="stem ${q.k || ''}">${esc(q.s || '')}</div>` + (q.img ? `<img src="${esc(q.img)}" alt="">` : '');
+  return kd + (q.pt ? `<div class="pt">📄 ${esc(q.pt)}</div>` : '') + (q.m ? `<div class="ev"><b>التلخيص:</b> ${esc(q.m[0])}</div>` : '') + (q.p ? `<div class="ev">📜 ${esc(q.p)}</div>` : '') + (q.e ? `<div class="ev">${esc(q.e)}</div>` : '') + `<div class="stem ${q.k || ''}">${esc(q.s || '')}</div>` + (q.img ? `<img src="${esc(q.img)}" alt="">` : '');
 }
 // موضع الشاهد: يظهر بعد الإجابة في أسئلة استيعاب المقروء
-const shahid = q => q.k === 'Q' && q.e ? `<div class="ev"><b>📍 موضع الشاهد في النص:</b><br>${esc(q.e)}</div>` : '';
+const shahid = q => q.k === 'Q' && q.e ? `<div class="ev"><b>📍 ${q.g ? 'نص متوقع، ليس النص الأصلي' : 'موضع الشاهد في النص'}:</b><br>${esc(q.e)}</div>` : '';
 const whyText = q => q.k === 'Q' && q.e && q.x === 'الشاهد: ' + q.e ? '' : q.x;
+let PICK = []; // اختيار الطالب في كل سؤال، للرجوع إليه دون تغيير النتيجة
 function ask() {
   const q = Q[I];
   $('#qStage').innerHTML = `<div class="qbar"><span class="tm" id="tm">0:00</span><span class="cnt">${ar(I + 1)} / ${ar(Q.length)}</span></div>
     <div class="prog"><i style="width:${I / Q.length * 100}%"></i></div><div class="qname">${esc(T.runName)}</div>
     <div class="q" id="qq">${stemHTML(q)}</div>
-    <div class="ops">${q.o.map((o, i) => `<button class="op" data-i="${i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join('')}</div><div id="after"></div>`;
+    <div class="ops">${q.o.map((o, i) => `<button class="op" data-i="${i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join('')}</div><div id="after">${I && PICK[I] === undefined ? '<div class="row"><button class="btn n" id="pv">→ السؤال السابق</button></div>' : ''}</div>`;
   $$('.op').forEach(b => b.onclick = () => answer(+b.dataset.i));
+  bindPrev();
+  if (PICK[I] !== undefined) reveal(PICK[I]);
 }
+function bindPrev() { const b = $('#pv'); if (b) b.onclick = () => { I--; ask(); }; }
 function answer(i) {
   const q = Q[I], ok = i === q.c, k = q.kind || KINDS[q.k] || T.cat || 'عام';
   (kindStat[k] ||= [0, 0]); kindStat[k][1]++;
   if (ok) { score++; kindStat[k][0]++; if (q.due) fixed.push(q.h); } else wrong.push({ q, kind: k, chose: q.o[i] });
+  PICK[I] = i;
   saveRun();
+  reveal(i);
+}
+function reveal(i) {
+  const q = Q[I], ok = i === q.c;
   $$('.op').forEach((b, j) => { b.disabled = true; if (j === q.c) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
   $('#qq').innerHTML = stemHTML(q, true);
   $('#after').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '✔ إجابة صحيحة' : '✘ الإجابة الصحيحة: ' + esc(q.o[q.c])}</div>${shahid(q)}${whyText(q) ? `<div class="why">${esc(q.x)}</div>` : ''}
-    <div class="row"><button class="btn ${I + 1 < Q.length ? '' : 'g'}" id="nx">${I + 1 < Q.length ? 'السؤال التالي ←' : 'عرض النتيجة'}</button></div>`;
+    <div class="row">${I ? '<button class="btn n" id="pv">→ السؤال السابق</button>' : ''}<button class="btn ${I + 1 < Q.length ? '' : 'g'}" id="nx">${I + 1 < Q.length ? 'السؤال التالي ←' : 'عرض النتيجة'}</button></div>`;
+  bindPrev();
   $('#nx').onclick = () => { I++; I < Q.length ? ask() : finish(); }; $('#nx').focus();
 }
 async function finish() {
@@ -450,9 +459,9 @@ async function finish() {
     ME = { ...ME, ...r }; localStorage.setItem('nabil_me', JSON.stringify(ME));
     $('#sync').textContent = '✅ حُفظت النتيجة وأُرسلت للمعلم';
     if (r.justMet) { confetti(); toast('🎉 أتممت خطة اليوم! وصل إشعار للمعلم', 5000); }
-  } else if (r.offline) {
+  } else if (r.offline || RETRY(r)) {
     Outbox.push(payload); const { miss, fix, ...lite } = payload; ME.results = [...(ME.results || []), { ...lite, date: dayKey(), ts: Date.now() }];
-    $('#sync').textContent = '📶 لا يوجد اتصال: حُفظت النتيجة على جهازك وتُرسل تلقائيًا لاحقًا';
+    $('#sync').textContent = '📶 تعذر الوصول إلى الخادم: حُفظت النتيجة على جهازك وتُرسل تلقائيًا لاحقًا';
   } else $('#sync').textContent = '⚠️ ' + r.error;
 }
 

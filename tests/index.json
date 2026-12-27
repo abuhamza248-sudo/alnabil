@@ -153,10 +153,90 @@
   "id": "combined-16",
   "title": "اختبارات مجمعة ١٦",
   "section": "qudrat",
-  "cat": "الوحدات ١٥١–١٥٢",
+  "cat": "الوحدات ١٥١–١٦٠",
   "icon": "📚",
   "color": "#1F78C1",
-  "count": 19,
+  "count": 113,
+  "units": 10
+ },
+ {
+  "id": "combined-17",
+  "title": "اختبارات مجمعة ١٧",
+  "section": "qudrat",
+  "cat": "الوحدات ١٦١–١٧٠",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 111,
+  "units": 10
+ },
+ {
+  "id": "combined-18",
+  "title": "اختبارات مجمعة ١٨",
+  "section": "qudrat",
+  "cat": "الوحدات ١٧١–١٨٠",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 97,
+  "units": 10
+ },
+ {
+  "id": "combined-19",
+  "title": "اختبارات مجمعة ١٩",
+  "section": "qudrat",
+  "cat": "الوحدات ١٨١–١٩٠",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 100,
+  "units": 10
+ },
+ {
+  "id": "combined-20",
+  "title": "اختبارات مجمعة ٢٠",
+  "section": "qudrat",
+  "cat": "الوحدات ١٩١–٢٠٠",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 94,
+  "units": 10
+ },
+ {
+  "id": "combined-21",
+  "title": "اختبارات مجمعة ٢١",
+  "section": "qudrat",
+  "cat": "الوحدات ٢٠١–٢١٠",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 121,
+  "units": 10
+ },
+ {
+  "id": "combined-22",
+  "title": "اختبارات مجمعة ٢٢",
+  "section": "qudrat",
+  "cat": "الوحدات ٢١١–٢٢٠",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 120,
+  "units": 10
+ },
+ {
+  "id": "combined-23",
+  "title": "اختبارات مجمعة ٢٣",
+  "section": "qudrat",
+  "cat": "الوحدات ٢٢١–٢٣٠",
+  "icon": "📚",
+  "color": "#DD4245",
+  "count": 112,
+  "units": 10
+ },
+ {
+  "id": "combined-24",
+  "title": "اختبارات مجمعة ٢٤",
+  "section": "qudrat",
+  "cat": "الوحدات ٢٣١–٢٣٢",
+  "icon": "📚",
+  "color": "#1F78C1",
+  "count": 16,
   "units": 2
  },
  {
@@ -166,8 +246,8 @@
   "cat": "تناظر لفظي",
   "icon": "🔗",
   "color": "#DD4245",
-  "count": 479,
-  "units": 29
+  "count": 671,
+  "units": 41
  },
  {
   "id": "qudrat-ikmal",
@@ -176,8 +256,8 @@
   "cat": "إكمال الجمل",
   "icon": "✍️",
   "color": "#1F78C1",
-  "count": 272,
-  "units": 17
+  "count": 400,
+  "units": 25
  },
  {
   "id": "qudrat-khata",
@@ -186,8 +266,8 @@
   "cat": "الخطأ السياقي",
   "icon": "🔍",
   "color": "#F5C242",
-  "count": 266,
-  "units": 17
+  "count": 393,
+  "units": 25
  },
  {
   "id": "qudrat-shaz",
@@ -196,8 +276,8 @@
   "cat": "المفردة الشاذة",
   "icon": "🧩",
   "color": "#2E8B45",
-  "count": 69,
-  "units": 4
+  "count": 138,
+  "units": 8
  },
  {
   "id": "qudrat-istiab",
@@ -206,8 +286,8 @@
   "cat": "استيعاب المقروء",
   "icon": "📖",
   "color": "#8E5BD0",
-  "count": 725,
-  "units": 44
+  "count": 1074,
+  "units": 65
  },
  {
   "id": "critical-soon",

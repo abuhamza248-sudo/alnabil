@@ -195,6 +195,7 @@ h3.sec::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(
 
 /* أخطائي */
 .mno{display:table;font-size:12.5px;font-weight:700;color:var(--mut);background:var(--soft);border-radius:999px;padding:1px 12px;margin-bottom:6px}
+.mi .when{color:var(--ink);font-size:14px;margin:8px 0}
 .sol summary{cursor:pointer;color:var(--sky);font-size:14px;font-weight:600;padding:6px 0}
 .mk.none{opacity:.6}
 .hint{font-size:13.5px;color:var(--mut);font-weight:500;margin:12px 0}

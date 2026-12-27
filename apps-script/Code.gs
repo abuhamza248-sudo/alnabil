@@ -131,7 +131,7 @@ const KIND_ORDER = ['تناظر لفظي', 'إكمال الجمل', 'الخطأ 
 const txt = (v, n) => String(v == null ? '' : v).slice(0, n).replace(/^\s*[=+]/, ' $&'); // يمنع تفسير النص كمعادلة
 function getEvents(phone) {
   const s = sheet('mistakes'), n = s.getLastRow(); if (n < 2) return [];
-  return s.getRange(2, 2, n - 1, 11).getValues().map((r, i) => ({ row: i + 2, date: fmtDate(r[0]), phone: normPhone(r[1]), kind: String(r[3]), q: String(r[4]), chose: String(r[5]), right: String(r[6]), why: String(r[7]), wrong: r[8] === WRONG, h: String(r[10]) }))
+  return s.getRange(2, 1, n - 1, 12).getValues().map((r, i) => ({ row: i + 2, ts: r[0] instanceof Date ? r[0].getTime() : 0, date: fmtDate(r[1]), phone: normPhone(r[2]), kind: String(r[4]), q: String(r[5]), chose: String(r[6]), right: String(r[7]), why: String(r[8]), wrong: r[9] === WRONG, h: String(r[11]) }))
     .filter(e => !phone || e.phone === phone);
 }
 /** يحوّل أحداث طالب واحد إلى حالة كل سؤال */
@@ -141,7 +141,7 @@ function missState(events) {
     let x = m[e.h];
     if (e.wrong) {
       if (!x) x = m[e.h] = { h: e.h, n: 0, okDays: [] };
-      x.n++; x.lvl = 0; x.last = e.date; x.due = addDays(e.date, 1); x.row = e.row;
+      x.n++; x.lvl = 0; x.last = e.date; x.ts = e.ts; x.due = addDays(e.date, 1); x.row = e.row;
       x.kind = e.kind; x.q = e.q; x.chose = e.chose; x.right = e.right; x.why = e.why;
     } else if (x && x.lvl < 3 && e.date >= x.due) {
       x.lvl++; x.okDays.push(e.date); x.due = addDays(e.date, x.lvl === 1 ? 3 : 7);
@@ -160,7 +160,7 @@ function mistakes(d) {
   const data = L.length ? sheet('mistakes').getRange(1, 13, sheet('mistakes').getLastRow(), 1).getValues() : [];
   const items = L.map(x => {
     let q = null; try { q = JSON.parse(data[x.row - 1][0]); } catch (e) {}
-    return { h: x.h, kind: x.kind, n: x.n, lvl: x.lvl, last: x.last, due: x.due, chose: x.chose, q: q };
+    return { h: x.h, kind: x.kind, n: x.n, lvl: x.lvl, last: x.last, ts: x.ts, due: x.due, chose: x.chose, q: q };
   }).filter(x => x.q && Array.isArray(x.q.o));
   return { ok: true, v: ev.length, items: items };
 }
@@ -177,7 +177,7 @@ function saveMistakes(d, phone, name, k) {
 }
 
 /* ================= واجهة المنصة ================= */
-function doGet() { return out({ ok: true, name: 'Nabil API', v: 2 }); }
+function doGet() { return out({ ok: true, name: 'Nabil API', v: 3 }); }
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
@@ -200,10 +200,13 @@ function submit(d) {
   try {
     const phone = normPhone(d.phone), before = pack(phone);
     if (!before.ok) return before;
+    // نتيجة أعيد إرسالها بعد انقطاع: إن كانت محفوظة فلا تُكتب مرتين
+    const rid = /^[a-z0-9]{8,30}$/.test(d.rid || '') ? '#' + d.rid : '';
+    if (rid && d.again && rows('results').some(r => String(r[12]).slice(-rid.length) === rid)) { before.miss = missCounts(phone); return before; }
     const k = today(), wasMet = metPlan(dayStats(before.results, k), before.plan);
     const total = Math.max(0, Math.min(3000, +d.total || 0)), correct = Math.max(0, Math.min(total, +d.correct || 0));
     const pct = total ? Math.round(correct / total * 100) : 0;
-    sheet('results').appendRow([new Date(), k, phone, before.student.name, String(d.testId || ''), String(d.title || ''), String(d.section || ''), String(d.cat || ''), total, correct, pct, +d.seconds || 0, String(d.detail || '').slice(0, 500)]);
+    sheet('results').appendRow([new Date(), k, phone, before.student.name, String(d.testId || ''), String(d.title || ''), String(d.section || ''), String(d.cat || ''), total, correct, pct, +d.seconds || 0, String(d.detail || '').slice(0, 460) + (rid ? ' ' + rid : '')]);
     saveMistakes(d, phone, before.student.name, k);
     const after = pack(phone);
     after.miss = missCounts(phone);

@@ -64,7 +64,8 @@ async function drawCard(c) {
 
   // أرقام اليوم
   const cell = (px, big, small, cap) => { const w = put(big, px, 962, 700, 62, NAVY); put(small, px - w - 14, 962, 500, 30, MUT); put(cap, px, 1010, 500, 25, MUT); };
-  cell(R, ar(c.q), c.need ? `من ${ar(c.need)}` : 'سؤالًا', c.need ? 'سؤالًا حلّها' : 'حلّها اليوم');
+  if (c.tests) cell(R, ar(c.tests.done), `من ${ar(c.tests.need)}`, 'اختبارات أنجزها');
+  else cell(R, ar(c.q), c.need ? `من ${ar(c.need)}` : 'سؤالًا', c.need ? 'سؤالًا حلّها' : 'حلّها اليوم');
   cell(674, c.q ? ar(c.ok) : '–', c.q ? `صح، ${ar(c.q - c.ok)} خطأ` : '', c.q ? `نسبة الخطأ ${ar(100 - c.pct)}٪` : 'لا إجابات');
   cell(362, c.fixDue ? ar(c.fixed) : '–', c.fixDue ? `من ${ar(c.fixDue)}` : '', c.fixDue ? `أخطاء صحّحها (${ar(Math.round(c.fixed / c.fixDue * 100))}٪)` : 'لا مراجعة مستحقة');
   x.fillStyle = '#E3E1D9'; [694, 382].forEach(v => x.fillRect(v, 904, 2, 110)); x.fillRect(L, 1046, R - L, 2);

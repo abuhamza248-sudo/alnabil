@@ -27,12 +27,24 @@ const fmtDay = k => new Intl.DateTimeFormat('ar-SA', { weekday: 'long', day: 'nu
 const SECTIONS = { qudrat: 'القدرات', critical: 'التفكير الناقد', tahsili: 'التحصيلي' };
 
 /* ===== حساب الإنجاز (نفس منطق السكربت في جوجل) ===== */
+/* خطة بعدد الاختبارات: تأسيس، ومنفردة (القسم وحده)، ومجمعة (كل ١٠ أقسام). إعادة الاختبار نفسه في اليوم تُحسب مرة واحدة */
+const PLAN_KEYS = [['found', 'التأسيس'], ['single', 'المنفردة'], ['group', 'المجمعة']];
+function testType(x) {
+  const id = String(x.testId || '');
+  return id.indexOf('qudrat-') === 0 ? 'found' : id.indexOf('combined-') === 0 ? (String(x.title || '').indexOf(' — ') < 0 ? 'group' : 'single') : '';
+}
+function byTests(plan) { return !!plan && PLAN_KEYS.some(k => +plan[k[0]] > 0); }
+function planParts(st, plan) { return PLAN_KEYS.filter(k => +plan[k[0]] > 0).map(k => ({ label: k[1], need: +plan[k[0]], done: st.n[k[0]] })); }
+function planSum(st, plan) { const p = planParts(st, plan); return { done: p.reduce((a, x) => a + Math.min(x.done, x.need), 0), need: p.reduce((a, x) => a + x.need, 0) }; }
 function dayStats(results, k) {
   const r = results.filter(x => x.date === k);
   const q = r.reduce((a, x) => a + +x.total, 0), c = r.reduce((a, x) => a + +x.correct, 0);
-  return { tests: r.length, q, correct: c, pct: q ? Math.round(c / q * 100) : 0 };
+  const seen = {}, n = { found: 0, single: 0, group: 0 };
+  r.forEach(x => { const t = testType(x), key = x.testId + '|' + x.title; if (t && !seen[key]) { seen[key] = 1; n[t]++; } });
+  return { n, tests: r.length, q, correct: c, pct: q ? Math.round(c / q * 100) : 0 };
 }
 function metPlan(st, plan) {
+  if (byTests(plan)) return planParts(st, plan).every(x => x.done >= x.need) && st.pct >= (+plan.targetPct || 0);
   if (!plan || !+plan.dailyQuestions) return st.tests > 0;
   return st.q >= +plan.dailyQuestions && st.pct >= (+plan.targetPct || 0);
 }
@@ -65,7 +77,7 @@ const DemoDB = {
     let db = JSON.parse(localStorage.getItem('nabil_demo') || 'null');
     if (!db) {
       db = { students: [{ phone: CFG.DEMO_PHONE, name: 'طالب تجريبي', parent: '0500000001', status: 'مفعل', level: 'متوسط' }],
-        plans: { [CFG.DEMO_PHONE]: { dailyQuestions: 20, targetPct: 70, focus: 'التناظر اللفظي', note: 'ركز على العلاقة قبل الخيارات' } },
+        plans: { [CFG.DEMO_PHONE]: { dailyQuestions: 0, found: 1, single: 2, group: 0, targetPct: 70, focus: 'التناظر اللفظي', note: 'ركز على العلاقة قبل الخيارات' } },
         results: [] };
       localStorage.setItem('nabil_demo', JSON.stringify(db));
     }
@@ -103,10 +115,10 @@ const Demo = {
     } else if (d.op === 'setStatus') {
       const s = db.students.find(x => x.phone === d.phone); if (s) s.status = d.status;
     } else if (d.op === 'setPlan') {
-      db.plans[d.phone] = { dailyQuestions: +d.dailyQuestions, targetPct: +d.targetPct, focus: d.focus, note: d.note };
+      db.plans[d.phone] = { dailyQuestions: +d.dailyQuestions || 0, found: +d.found || 0, single: +d.single || 0, group: +d.group || 0, targetPct: +d.targetPct, focus: d.focus, note: d.note };
     }
     DemoDB.set(db);
-    return { ok: true, date: dayKey(), students: db.students.map(s => ({ ...s, plan: db.plans[s.phone] || null })), results: db.results };
+    return { ok: true, testPlans: true, date: dayKey(), students: db.students.map(s => ({ ...s, plan: db.plans[s.phone] || null })), results: db.results };
   }
 };
 

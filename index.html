@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="assets/logo-256.webp">
 <meta name="theme-color" content="#0F2F55">
 <link rel="preload" href="assets/fonts/readex-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=20261227h">
+<link rel="stylesheet" href="assets/app.css?v=20261227i">
 </head>
 <body>
 
@@ -96,10 +96,10 @@
   <main class="quiz" id="qStage"></main>
 </section>
 
-<script src="assets/config.js?v=20261227h"></script>
-<script src="assets/core.js?v=20261227h"></script>
+<script src="assets/config.js?v=20261227i"></script>
+<script src="assets/core.js?v=20261227i"></script>
 <script>
-const V = '20261227h';
+const V = '20261227i';
 let ME = null, TESTS = [];
 const KINDS = { A: 'تناظر لفظي', C: 'إكمال الجمل', X: 'الخطأ السياقي', O: 'المفردة الشاذة', Q: 'استيعاب المقروء' };
 const LET = ['أ', 'ب', 'ج', 'د', 'هـ'];
@@ -148,7 +148,13 @@ function render() {
   $('#hello').textContent = `أهلًا ${ME.student.name.split(' ')[0]} 👋`;
   $('#streakChip').textContent = `🔥 ${ar(S.streak)} ${S.streak === 1 ? 'يوم' : 'أيام'}`;
   let pct = 0;
-  if (P && +P.dailyQuestions) {
+  if (byTests(P)) {
+    const parts = planParts(S.today, P), sum = planSum(S.today, P);
+    pct = Math.round(sum.done / sum.need * 100); if (pct === 100 && !S.today.met) pct = 95; // بقيت النسبة
+    $('#planTitle').textContent = S.today.met ? '✅ أتممت خطة اليوم، ما شاء الله!' : sum.done === sum.need ? `أكملت الاختبارات، وبقي رفع نسبتك إلى ${ar(P.targetPct)}٪` : `مهمة اليوم: ${ar(sum.need)} ${sum.need > 2 && sum.need < 11 ? 'اختبارات' : 'اختبار'} بنسبة ${ar(P.targetPct)}٪ فأكثر`;
+    $('#planLine').innerHTML = parts.map(x => `<span class="${x.done >= x.need ? 'ok' : ''}">${x.label}: ${ar(x.done)} / ${ar(x.need)}</span>`).join('') + `<span class="${S.today.pct >= P.targetPct ? 'ok' : ''}">النسبة: ${ar(S.today.pct)}٪ / ${ar(P.targetPct)}٪</span>${P.focus ? `<span>التركيز: ${esc(P.focus)}</span>` : ''}`;
+    $('#planNote').textContent = P.note ? '💬 ' + P.note : '';
+  } else if (P && +P.dailyQuestions) {
     pct = Math.min(100, Math.round(S.today.q / P.dailyQuestions * 100));
     $('#planTitle').textContent = S.today.met ? '✅ أتممت خطة اليوم، ما شاء الله!' : `مهمة اليوم: ${ar(P.dailyQuestions)} سؤال بنسبة ${ar(P.targetPct)}٪ فأكثر`;
     $('#planLine').innerHTML = `<span class="${S.today.q >= P.dailyQuestions ? 'ok' : ''}">الأسئلة: ${ar(S.today.q)} / ${ar(P.dailyQuestions)}</span><span class="${S.today.pct >= P.targetPct ? 'ok' : ''}">النسبة: ${ar(S.today.pct)}٪ / ${ar(P.targetPct)}٪</span>${P.focus ? `<span>التركيز: ${esc(P.focus)}</span>` : ''}`;

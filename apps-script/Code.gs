@@ -14,7 +14,7 @@ const TZ = 'Asia/Riyadh';
 const SH = { students: 'الطلاب', plans: 'الخطط', results: 'النتائج', mistakes: 'الأخطاء', daily: 'الالتزام اليومي', settings: 'الإعدادات' };
 const HEAD = {
   students: ['الاسم', 'جوال الطالب', 'جوال ولي الأمر', 'الحالة', 'المستوى', 'ملاحظات', 'تاريخ الإضافة'],
-  plans: ['جوال الطالب', 'الاسم', 'أسئلة يوميًا', 'النسبة المطلوبة', 'محور التركيز', 'رسالة للطالب', 'آخر تعديل'],
+  plans: ['جوال الطالب', 'الاسم', 'أسئلة يوميًا', 'النسبة المطلوبة', 'محور التركيز', 'رسالة للطالب', 'آخر تعديل', 'اختبارات التأسيس', 'اختبارات منفردة', 'اختبارات مجمعة'],
   results: ['الوقت', 'التاريخ', 'جوال الطالب', 'الاسم', 'معرف الاختبار', 'الاختبار', 'القسم', 'المهارة', 'عدد الأسئلة', 'الصحيح', 'النسبة', 'المدة (ث)', 'تفاصيل'],
   mistakes: ['الوقت', 'التاريخ', 'جوال الطالب', 'الاسم', 'نوع السؤال', 'السؤال', 'اختيار الطالب', 'الإجابة الصحيحة', 'السبب', 'النتيجة', 'الاختبار', 'رمز السؤال', 'بيانات السؤال'],
   daily: ['التاريخ', 'جوال الطالب', 'الاسم', 'الأسئلة', 'النسبة', 'المطلوب', 'الحالة', 'سلسلة الالتزام'],
@@ -98,7 +98,7 @@ function getStudents() {
 }
 function getPlans() {
   const m = {};
-  rows('plans').forEach(r => { if (r[0]) m[normPhone(r[0])] = { dailyQuestions: +r[2] || 0, targetPct: +r[3] || 0, focus: String(r[4] || ''), note: String(r[5] || '') }; });
+  rows('plans').forEach(r => { if (r[0]) m[normPhone(r[0])] = { dailyQuestions: +r[2] || 0, targetPct: +r[3] || 0, focus: String(r[4] || ''), note: String(r[5] || ''), found: +r[7] || 0, single: +r[8] || 0, group: +r[9] || 0 }; });
   return m;
 }
 function getResults(phone, sinceDays) {
@@ -108,12 +108,27 @@ function getResults(phone, sinceDays) {
 }
 
 /* ================= منطق الالتزام (مطابق للمنصة) ================= */
+/* خطة بعدد الاختبارات: تأسيس، ومنفردة (القسم وحده)، ومجمعة (كل ١٠ أقسام). إعادة الاختبار نفسه في اليوم تُحسب مرة واحدة */
+const PLAN_KEYS = [['found', 'التأسيس'], ['single', 'المنفردة'], ['group', 'المجمعة']];
+function testType(x) {
+  const id = String(x.testId || '');
+  return id.indexOf('qudrat-') === 0 ? 'found' : id.indexOf('combined-') === 0 ? (String(x.title || '').indexOf(' — ') < 0 ? 'group' : 'single') : '';
+}
+function byTests(plan) { return !!plan && PLAN_KEYS.some(k => +plan[k[0]] > 0); }
+function planParts(st, plan) { return PLAN_KEYS.filter(k => +plan[k[0]] > 0).map(k => ({ label: k[1], need: +plan[k[0]], done: st.n[k[0]] })); }
+function planSum(st, plan) { const p = planParts(st, plan); return { done: p.reduce((a, x) => a + Math.min(x.done, x.need), 0), need: p.reduce((a, x) => a + x.need, 0) }; }
+/** «التأسيس ١ من ٢، المنفردة ٠ من ٣»، أو عدد الأسئلة في الخطط القديمة */
+function planText(st, P) { return byTests(P) ? planParts(st, P).map(x => x.label + ' ' + x.done + ' من ' + x.need).join('، ') : P && P.dailyQuestions ? st.q + ' من ' + P.dailyQuestions + ' سؤالًا' : ''; }
+function planNeed(P) { return byTests(P) ? PLAN_KEYS.filter(k => +P[k[0]] > 0).map(k => k[1] + ' ' + P[k[0]]).join('، ') : P && P.dailyQuestions ? P.dailyQuestions + ' سؤالًا' : ''; }
 function dayStats(res, k) {
   const r = res.filter(x => x.date === k); let q = 0, c = 0;
   r.forEach(x => { q += x.total; c += x.correct; });
-  return { tests: r.length, q: q, correct: c, pct: q ? Math.round(c / q * 100) : 0 };
+  const seen = {}, n = { found: 0, single: 0, group: 0 };
+  r.forEach(x => { const t = testType(x), key = x.testId + '|' + x.title; if (t && !seen[key]) { seen[key] = 1; n[t]++; } });
+  return { n: n, tests: r.length, q: q, correct: c, pct: q ? Math.round(c / q * 100) : 0 };
 }
 function metPlan(st, plan) {
+  if (byTests(plan)) return planParts(st, plan).every(x => x.done >= x.need) && st.pct >= (plan.targetPct || 0);
   if (!plan || !plan.dailyQuestions) return st.tests > 0;
   return st.q >= plan.dailyQuestions && st.pct >= (plan.targetPct || 0);
 }
@@ -177,7 +192,7 @@ function saveMistakes(d, phone, name, k) {
 }
 
 /* ================= واجهة المنصة ================= */
-function doGet() { return out({ ok: true, name: 'Nabil API', v: 3 }); }
+function doGet() { return out({ ok: true, name: 'Nabil API', v: 4 }); }
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
@@ -232,12 +247,13 @@ function admin(d) {
   } else if (d.op === 'setPlan') {
     const p = normPhone(d.phone), s = sheet('plans'), r = rows('plans');
     const st = getStudents().find(x => x.phone === p);
-    const row = [p, st ? st.name : '', +d.dailyQuestions || 0, +d.targetPct || 0, String(d.focus || ''), String(d.note || ''), new Date()];
+    const row = [p, st ? st.name : '', +d.dailyQuestions || 0, +d.targetPct || 0, String(d.focus || ''), String(d.note || ''), new Date(), +d.found || 0, +d.single || 0, +d.group || 0];
+    if (!s.getRange(1, 8).getValue()) s.getRange(1, 1, 1, HEAD.plans.length).setValues([HEAD.plans]); // شيت قديم: أضف عناوين الأعمدة الجديدة
     let i = r.findIndex(x => normPhone(x[0]) === p);
     if (i >= 0) s.getRange(i + 2, 1, 1, row.length).setValues([row]); else s.appendRow(row);
   }
   const plans = getPlans();
-  return { ok: true, date: today(), students: getStudents().map(s => Object.assign(s, { plan: plans[s.phone] || null })), results: getResults('', 60) };
+  return { ok: true, testPlans: true, date: today(), students: getStudents().map(s => Object.assign(s, { plan: plans[s.phone] || null })), results: getResults('', 60) };
 }
 
 /* ================= المراجعة الليلية ================= */
@@ -247,7 +263,7 @@ function nightlyCheck() {
   getStudents().filter(s => s.status === 'مفعل').forEach(s => {
     const r = res.filter(x => x.phone === s.phone), P = plans[s.phone], st = dayStats(r, k);
     const met = metPlan(st, P), state = met ? 'ملتزم' : st.tests ? 'جزئي' : 'لم يبدأ', streak = streakOf(r, P, k);
-    out.push([k, s.phone, s.name, st.q, st.pct, P ? P.dailyQuestions + ' / ' + P.targetPct + '٪' : '-', state, streak]);
+    out.push([k, s.phone, s.name, st.q, st.pct, P ? (byTests(P) ? planNeed(P) : P.dailyQuestions) + ' / ' + P.targetPct + '٪' : '-', state, streak]);
     (met ? lines.ok : st.tests ? lines.mid : lines.no).push(s.name + (st.tests ? ' (' + st.q + ' س • ' + st.pct + '٪)' : ''));
     if (cfg('AUTO_PARENT') === 'نعم' && s.parent) whatsapp(s.parent, parentMsg(s.name, state, st, P, streak));
   });
@@ -259,7 +275,7 @@ function nightlyCheck() {
 function parentMsg(name, state, st, P, streak) {
   const sign = '\n\n' + cfg('TEACHER') + ' — منصة النبيل';
   if (state === 'ملتزم') return 'السلام عليكم ولي أمر الطالب ' + name + ' 🌟\nأتمّ ابنكم خطة التدريب اليوم: ' + st.q + ' سؤالًا بنسبة ' + st.pct + '٪. سلسلة الالتزام: ' + streak + ' يوم.' + sign;
-  if (state === 'جزئي') return 'السلام عليكم ولي أمر الطالب ' + name + '\nبدأ ابنكم التدريب اليوم ولم يُتمّ الخطة: ' + st.q + ' من ' + (P ? P.dailyQuestions : '-') + ' سؤالًا.' + sign;
+  if (state === 'جزئي') return 'السلام عليكم ولي أمر الطالب ' + name + '\nبدأ ابنكم التدريب اليوم ولم يُتمّ الخطة: ' + (planText(st, P) || st.q + ' سؤالًا') + '، والنسبة ' + st.pct + '٪.' + sign;
   return 'السلام عليكم ولي أمر الطالب ' + name + '\nلم يبدأ ابنكم خطة التدريب اليوم. نرجو متابعته وتشجيعه.' + sign;
 }
 
@@ -320,7 +336,7 @@ function buildReports(k) {
     const wrong = Object.keys(last).map(h => last[h]);
     wrong.forEach(e => { kinds[e.kind] = (kinds[e.kind] || 0) + 1; (shared[e.h] = shared[e.h] || { e: e, names: [] }).names.push(s.name); });
 
-    const need = P ? P.dailyQuestions : 0, low = state === 'mid' && st.q >= need; // أكمل العدد ولم يبلغ النسبة
+    const need = P && !byTests(P) ? P.dailyQuestions : 0, low = state === 'mid' && (byTests(P) ? planParts(st, P).every(x => x.done >= x.need) : st.q >= need); // أكمل العدد ولم يبلغ النسبة
     const t = trendOf(mine, k), parent = pick(PARENT[t.key], s.phone + k), kindsToday = groupByKind(wrong).sort((a, b) => b.list.length - a.list.length);
     const total = mine.reduce((a, r) => a + r.total, 0), all = total ? Math.round(mine.reduce((a, r) => a + r.correct, 0) / total * 100) : null;
     // المستحق مراجعته في بداية اليوم، وما أصاب فيه منها
@@ -329,9 +345,10 @@ function buildReports(k) {
     const lowText = 'أكملت العدد، وبقي رفع النسبة إلى ' + (P ? P.targetPct : 0) + '٪.';
     const T = ['📋 تقرير ' + dayName(k), 'الطالب: ' + s.name, '', low ? lowText : pick(PRAISE[state === 'ok' && !bad ? 'full' : state], s.phone + k)];
     if (st.tests) {
-      T.push('', 'حل ' + st.q + ' سؤالًا' + (P && P.dailyQuestions ? ' (المطلوب ' + P.dailyQuestions + ')' : ''), '✅ صحيح: ' + st.correct, '❌ خطأ: ' + bad + ' (' + (100 - st.pct) + '٪)', '🎯 النسبة: ' + st.pct + '٪' + (P && P.targetPct ? ' (المطلوب ' + P.targetPct + '٪)' : ''));
+      T.push('', 'حل ' + st.q + ' سؤالًا' + (need ? ' (المطلوب ' + need + ')' : ''), '✅ صحيح: ' + st.correct, '❌ خطأ: ' + bad + ' (' + (100 - st.pct) + '٪)', '🎯 النسبة: ' + st.pct + '٪' + (P && P.targetPct ? ' (المطلوب ' + P.targetPct + '٪)' : ''));
+      if (byTests(P)) T.push('📚 الاختبارات: ' + planText(st, P));
       const n = streakOf(mine, P, k); if (state === 'ok' && n > 1) T.push('🔥 أيام الالتزام المتتالية: ' + n);
-    } else if (P && P.dailyQuestions) T.push('', 'المطلوب يوميًا: ' + P.dailyQuestions + ' سؤالًا');
+    } else if (planNeed(P)) T.push('', 'المطلوب يوميًا: ' + planNeed(P));
     T.push('', 'المؤشر: ' + TREND[t.key], diffText(t)); if (all !== null) T.push('النسبة الكلية: ' + all + '٪');
     const left = L.filter(isOpen).length;
     if (dueH.length) T.push('🔁 صحّح ' + fixed + ' من ' + dueH.length + ' أخطاء مستحقة المراجعة (' + Math.round(fixed / dueH.length * 100) + '٪)');
@@ -347,7 +364,7 @@ function buildReports(k) {
     const week = []; for (let i = 6; i >= 0; i--) { const d = addDays(k, -i), x = dayStats(mine, d); week.push({ name: dayName(d).split(' ')[0], pct: x.tests ? x.pct : null }); }
     const head = state === 'no' ? 'اليوم فرصة جديدة.' : low ? lowText : state === 'mid' ? 'بدأت، وبقي القليل لتكمل واجبك.' : t.best ? 'أنجزت واجبك، وهذه أعلى نسبة وصلت إليها.' : !bad ? 'أنجزت واجبك بلا خطأ واحد.' : 'أحسنت، أنجزت واجبك كاملًا.';
     reports.push({ phone: s.phone, name: s.name, state: state, text: T.join('\n'), card: {
-      day: dayName(k), name: s.name, q: st.q, ok: st.correct, pct: st.pct, need: need, all: all, streak: state === 'ok' ? streakOf(mine, P, k) : 0, fixed: fixed, fixDue: dueH.length,
+      day: dayName(k), name: s.name, q: st.q, ok: st.correct, pct: st.pct, need: need, tests: byTests(P) ? planSum(st, P) : null, all: all, streak: state === 'ok' ? streakOf(mine, P, k) : 0, fixed: fixed, fixDue: dueH.length,
       label: TREND[t.key].replace(/ \S+$/, ''), diff: diffText(t), head: head, parent: parent, focus: kindsToday.length ? kindsToday[0].kind : '', week: week, sign: cfg('TEACHER') + '، منصة النبيل' } });
     by[state].push('• ' + s.name + (st.tests ? ': ' + st.q + ' سؤال، ✅ ' + st.correct + ' ❌ ' + bad + ' (' + st.pct + '٪)' : ''));
   });

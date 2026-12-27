@@ -143,31 +143,21 @@
   "id": "combined-15",
   "title": "اختبارات مجمعة ١٥",
   "section": "qudrat",
-  "cat": "الوحدات ١٤١–١٤٢",
+  "cat": "الوحدات ١٤١–١٥٠",
   "icon": "📚",
   "color": "#DD4245",
-  "count": 75,
-  "units": 2
+  "count": 121,
+  "units": 10
  },
  {
-  "id": "mulhaq-2",
-  "title": "الملحق الثاني",
+  "id": "combined-16",
+  "title": "اختبارات مجمعة ١٦",
   "section": "qudrat",
-  "cat": "اختبار مستقل",
-  "icon": "📌",
+  "cat": "الوحدات ١٥١–١٥٢",
+  "icon": "📚",
   "color": "#1F78C1",
-  "count": 70,
-  "units": 1
- },
- {
-  "id": "mulhaq-3",
-  "title": "الملحق الثالث",
-  "section": "qudrat",
-  "cat": "اختبار مستقل",
-  "icon": "📌",
-  "color": "#2E8B45",
-  "count": 49,
-  "units": 5
+  "count": 19,
+  "units": 2
  },
  {
   "id": "qudrat-tanazor",

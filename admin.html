@@ -126,8 +126,8 @@ dialog textarea{min-height:110px;direction:rtl}
 
 <script src="assets/config.js?v=20261227j"></script>
 <script src="assets/core.js?v=20261227j"></script>
-<script src="assets/gender.js?v=20261229b"></script>
-<script src="assets/card.js?v=20261229c"></script>
+<script src="assets/gender.js?v=20261229d"></script>
+<script src="assets/card.js?v=20261229d"></script>
 <script>
 let PASS = sessionStorage.getItem('nabil_pass') || '', DATA = null, VIEW = [];
 if (DEMO) $('#demoNote').innerHTML = `<span class="badge-demo">وضع التجربة • كلمة المرور: ${CFG.DEMO_ADMIN_PASS}</span>`;
@@ -219,7 +219,7 @@ async function loadReports() {
   const r = await api('admin', { pass: PASS, op: 'reports', date: day });
   if (day !== $('#repDate').value) return; // غيّر المعلم التاريخ أثناء التحميل
   if (!r.ok || !r.reports) { box.innerHTML = `<div class="empty">${esc(r.error || 'حدّث سكربت جوجل أولًا لتعمل التقارير')}</div>`; return; }
-  const L = [{ name: '📊 التقرير المجمع (لك وحدك)', text: r.summary, all: true }, ...r.reports.map(x => genderReport(x, DATA.students.find(s => s.phone === x.phone), r.date === prevDay(dayKey()) ? 'بالأمس' : 'في ذلك اليوم'))], ic = { ok: '✅', mid: '⏳', no: '💤' };
+  const L = [{ name: '📊 التقرير المجمع (لك وحدك)', text: r.summary, all: true }, ...r.reports.map(x => genderReport(x, DATA.students.find(s => s.phone === x.phone), r.date === prevDay(dayKey()) ? 'بالأمس' : 'في ذلك اليوم', DATA.results, r.date))], ic = { ok: '✅', mid: '⏳', no: '💤' };
   box.innerHTML = L.map((x, i) => `<details class="rep"><summary>${x.all ? '' : ic[x.state] + ' '}${esc(x.name)} <span data-d="${i}"></span></summary>${x.card ? `<div data-img="${i}"></div>` : ''}<pre>${esc(x.text)}</pre></details>
     <div class="act" style="margin-top:6px">${x.all ? '' : `<button class="wa" data-s="${i}">إرسال الصورة</button><button data-w="${i}">إرسال الأخطاء</button>`}<button data-c="${i}">نسخ</button></div>`).join('');
   const img = {}, card = i => img[i] ||= drawCard(L[i].card); // تُرسم الصورة عند طلبها فقط

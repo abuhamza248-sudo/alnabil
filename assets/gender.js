@@ -24,13 +24,49 @@ function headFor(state, head, n, f, w) {
 const labelFor = (l, f) => !f ? l.replace('ننتظرك اليوم', 'ننتظره اليوم') : l.replace('يحتاج', 'تحتاج').replace('متذبذب', 'متذبذبة').replace('ثابت', 'ثابتة').replace('ننتظرك اليوم', 'ننتظرها اليوم');
 const diffFor = (d, f) => d.replace('تدريب له', `تدريب ${g(f, 'له', 'لها')}`);
 
+/* نصوص صورة التقرير وأرقامها، ووجه كل يوم من الأسبوع */
+function cardView(c, state, f, low, results, plan, date) {
+  const num = v => String(v).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const day = 'يوم ' + String(c.day).split(' ')[0];
+  const week = c.week.map((d, i) => {
+    let k = date; for (let j = i; k && j < 6; j++) k = prevDay(k);
+    const st = k && results ? dayStats(results, k) : null;
+    return { ...d, st: i === 6 ? state : st ? (metPlan(st, plan) ? 'ok' : st.tests ? 'mid' : 'no') : d.pct == null ? 'no' : 'ok' };
+  });
+  const t = state === 'ok' ? {
+    wake: 'ما شاء الله تبارك الله', msg: `${g(f, 'أنجزت', 'أنجزتِ')} واجب ${day} كاملًا`,
+    msg2: c.label.startsWith('في صعود') ? g(f, 'استمر، أنت في صعود بإذن الله', 'استمري، أنتِ في صعود بإذن الله') : g(f, 'استمر، وزادك الله من فضله بإذن الله', 'استمري، وزادكِ الله من فضله بإذن الله'),
+  } : low ? {
+    wake: g(f, 'أحسنت يا بطل', 'أحسنتِ يا بطلة'), msg: `${g(f, 'أكملت', 'أكملتِ')} العدد ${day}، وبقي رفع النسبة إلى ${num(low)}٪`, msg2: 'وننتظرها اليوم بإذن الله',
+  } : state === 'mid' ? {
+    wake: 'بداية طيبة', msg: `${g(f, 'بدأت', 'بدأتِ')} واجب ${day} وبقي القليل`, msg2: 'وننتظر إتمامه اليوم بإذن الله',
+  } : {
+    wake: g(f, 'صحّ النوم يا بطل!', 'صحّ النوم يا بطلة!'), msg: `${day} ما وصلنا ${g(f, 'تدريبك', 'تدريبكِ')}`, msg2: `القمة قريبة، ${g(f, 'وننتظرك', 'وننتظركِ')} اليوم بإذن الله`,
+  };
+  const s = c.streak;
+  return { ...t, week,
+    cells: [
+      c.tests ? [`${num(c.tests.done)} من ${num(c.tests.need)}`, 'اختبارات'] : [c.need ? `${num(c.q)} من ${num(c.need)}` : num(c.q), 'سؤالًا'],
+      [c.q ? num(c.ok) : '–', 'إجابة صحيحة'],
+      [c.fixDue ? `${num(c.fixed)} من ${num(c.fixDue)}` : '–', 'أخطاء صُحّحت'],
+    ],
+    all: c.all == null ? '–' : num(c.all) + '٪',
+    streakText: !s ? 'يبدأ اليوم' : s === 1 ? 'يوم واحد' : s === 2 ? 'يومان' : `${num(s)} ${s < 11 ? 'أيام' : 'يومًا'}`,
+    focus: c.focus || 'الاستمرار',
+    dua: state === 'ok' ? g(f, 'زادك الله توفيقًا وسدادًا', 'زادكِ الله توفيقًا وسدادًا') : g(f, 'وفّقك الله ويسّر أمرك', 'وفّقكِ الله ويسّر أمركِ'),
+    parent: `ولي ${g(f, 'أمره', 'أمرها')} الكريم، ${state === 'no' ? `إعانتكم ${g(f, 'له', 'لها')} وتشجيعكم أكبر عون` : `دعاؤكم وتشجيعكم أكبر عون ${g(f, 'له', 'لها')}`}`,
+  };
+}
+
 /* يعيد تقرير الطالب (النص وبطاقة الصورة) بالصيغة المناسبة */
-function genderReport(x, student, w = 'بالأمس') {
+function genderReport(x, student, w = 'بالأمس', results, date) {
   if (!x.card) return x;
   const f = isGirl(student || x), c = x.card, n = firstName(x.name);
   const none = x.state === 'no' && !c.q;
   const head = headFor(x.state, c.head, n, f, w), parent = none ? remindParent(n, f, w) : parentLine(f);
-  const card = { ...c, f, head, parent, to: toLine(f, n), label: none ? 'تذكير لطيف' : labelFor(c.label, f), diff: none ? 'خطوة اليوم تقرّبك من هدفك.' : diffFor(c.diff, f), when: w === 'بالأمس' ? 'أمس' : 'ذلك اليوم' };
+  const low = x.state === 'mid' && c.head.match(/رفع النسبة إلى (.+?)٪/);
+  const mine = results && results.filter(r => r.phone === x.phone);
+  const card = { ...c, ...cardView(c, x.state, f, low && low[1], mine, student && student.plan, date) };
   const L = x.text.split('\n');
   if (L[1]?.startsWith('الطالب: ')) L[1] = L[1].replace('الطالب: ', g(f, 'الطالب: ', 'الطالبة: '));
   if (L[3]) L[3] = head;

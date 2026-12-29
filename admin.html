@@ -100,6 +100,13 @@ dialog textarea{min-height:110px;direction:rtl}
   <button class="ghost" id="repEnd" style="margin-top:14px;width:100%">إغلاق</button>
 </dialog>
 
+<dialog id="dEr">
+  <h4 id="erWho">الأخطاء</h4>
+  <label>اليوم</label><input type="date" id="erDate">
+  <pre id="erText" style="white-space:pre-wrap;font:inherit;font-size:14px;margin:10px 0;max-height:52vh;overflow:auto"></pre>
+  <div class="row"><button class="btn l" id="erEnd">إغلاق</button><button class="btn" id="erCopy">نسخ</button></div>
+</dialog>
+
 <dialog id="dPlan"><form method="dialog" id="planForm">
   <h4 id="planWho">خطة الطالب</h4>
   <p class="pn">عدد الاختبارات المطلوبة كل يوم. اكتب ٠ لما لا تريده.</p>
@@ -185,6 +192,7 @@ function table() {
       <td>🔥 ${ar(v.S.streak)}<small>${v.last ? 'آخر نشاط ' + v.last.date : 'لا نشاط'}</small></td>
       <td>${v.S.questions ? ar(v.S.avg) + '٪' : '–'}<small>${w && w.pct < 70 ? 'ضعف: ' + esc(w.k) : ''}</small></td>
       <td><div class="act">
+        <button data-er="${v.phone}">❌ الأخطاء</button>
         <button data-a="plan" data-p="${v.phone}">📋 خطة</button>
         ${v.parent ? `<a class="wa" target="_blank" rel="noopener" href="${waLink(v)}">واتساب</a>` : ''}
         <button data-g="${v.phone}" title="اضغط للتبديل">${isGirl(v) ? '👧 طالبة' : '👦 طالب'}</button>
@@ -242,6 +250,30 @@ async function loadReports() {
     $(`[data-d="${i}"]`, box).textContent = '📤';
   };
 }
+/* أخطاء طالب واحد في يوم واحد، تُستخرج من تقرير ذلك اليوم */
+let erPhone, erSeq = 0;
+async function loadErrors() {
+  const day = $('#erDate').value, box = $('#erText'), seq = ++erSeq;
+  $('#erCopy').disabled = true; box.textContent = 'جارٍ التحميل…';
+  const r = await api('admin', { pass: PASS, op: 'reports', date: day });
+  if (seq !== erSeq) return; // غيّر المعلم الطالب أو اليوم أثناء التحميل
+  if (!r.ok || !r.reports) return box.textContent = r.error || 'تعذر جلب الأخطاء';
+  const x = r.reports.find(y => y.phone === erPhone);
+  if (!x) return box.textContent = 'لا تقرير لهذا الطالب (تأكد أنه مفعّل)';
+  const i = x.text.indexOf('📌 ');
+  if (i < 0) return box.textContent = x.card && !x.card.q ? 'لم يتدرب في هذا اليوم.' : 'لا أخطاء في هذا اليوم 🌟';
+  box.textContent = x.text.slice(i).split(/\n(?=📚 في|👨‍👦)/)[0].trim();
+  $('#erCopy').disabled = false;
+}
+$('#rows').addEventListener('click', e => {
+  const b = e.target.closest('[data-er]'); if (!b) return;
+  erPhone = b.dataset.er; $('#erWho').textContent = 'أخطاء ' + VIEW.find(v => v.phone === erPhone).name;
+  $('#erDate').value = $('#erDate').max = dayKey(); $('#dEr').showModal(); loadErrors();
+});
+$('#erDate').onchange = loadErrors;
+$('#erEnd').onclick = () => $('#dEr').close();
+$('#erCopy').onclick = async () => toast(await copyText($('#erWho').textContent + ' — ' + $('#erDate').value + '\n\n' + $('#erText').textContent) ? '✅ نُسخت الأخطاء' : 'تعذر النسخ');
+
 $('#repBtn').onclick = () => { $('#repDate').value = prevDay(dayKey()); $('#repDate').max = dayKey(); $('#dRep').showModal(); loadReports(); };
 $('#repDate').onchange = loadReports;
 $('#repEnd').onclick = () => $('#dRep').close();

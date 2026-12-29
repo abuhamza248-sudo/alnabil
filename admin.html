@@ -126,8 +126,8 @@ dialog textarea{min-height:110px;direction:rtl}
 
 <script src="assets/config.js?v=20261227j"></script>
 <script src="assets/core.js?v=20261227j"></script>
-<script src="assets/gender.js?v=20261229a"></script>
-<script src="assets/card.js?v=20261229a"></script>
+<script src="assets/gender.js?v=20261229b"></script>
+<script src="assets/card.js?v=20261229c"></script>
 <script>
 let PASS = sessionStorage.getItem('nabil_pass') || '', DATA = null, VIEW = [];
 if (DEMO) $('#demoNote').innerHTML = `<span class="badge-demo">وضع التجربة • كلمة المرور: ${CFG.DEMO_ADMIN_PASS}</span>`;
@@ -192,11 +192,10 @@ function table() {
       </div></td></tr>`; }).join('') || '<tr><td colspan="5"><div class="empty">لا يوجد طلاب في هذا التصنيف</div></td></tr>';
 }
 function waText(v) {
-  const t = v.S.today, P = v.plan, f = isGirl(v), n = firstName(v.name);
-  const sign = `\n\n${CFG.TEACHER} — منصة ${CFG.BRAND}`, to = `السلام عليكم ورحمة الله\n${toLine(f, n)}`;
-  if (v.state === 'ok') return `${to} 🌟\nما شاء الله، ${g(f, 'أتمّ', 'أتمّت')} ${n} خطة التدريب اليومية: ${t.q} سؤالًا بنسبة ${t.pct}٪.\nسلسلة الالتزام: ${v.S.streak} يوم. ${dua(f)}` + sign;
-  if (v.state === 'mid') return `${to}\n${g(f, 'بدأ', 'بدأت')} ${n} تدريب اليوم، ولم ${g(f, 'يُتمّ', 'تُتمّ')} الخطة بعد: ${byTests(P) ? planParts(t, P).map(x => `${x.label} ${x.done} من ${x.need}`).join('، ') : `${t.q} من ${P?.dailyQuestions || '-'} سؤال`}، بنسبة ${t.pct}٪.\nنأمل الإكمال قبل نهاية اليوم. ${dua(f)}` + sign;
-  return `${to}\nلم ${g(f, 'يبدأ', 'تبدأ')} ${n} خطة التدريب اليومية اليوم${byTests(P) ? ` (${planParts(t, P).map(x => `${x.label} ${x.need}`).join('، ')})` : P?.dailyQuestions ? ` (${P.dailyQuestions} سؤالًا)` : ''}.\nنأمل البدء، فالانتظام سرّ التفوق. ${dua(f)}` + sign;
+  const P = v.plan, t = dayStats(DATA.results.filter(r => normPhone(r.phone) === v.phone), prevDay(dayKey()));
+  const state = metPlan(t, P) ? 'ok' : t.tests ? 'mid' : 'no';
+  const detail = state === 'mid' && byTests(P) ? planParts(t, P).map(x => `${x.label} ${x.done} من ${x.need}`).join('، ') : `${t.q} سؤالًا بنسبة ${t.pct}٪`;
+  return parentText(isGirl(v), firstName(v.name), state, detail) + `\n\n${CFG.TEACHER} — منصة ${CFG.BRAND}`;
 }
 const waLink = v => `https://wa.me/${intlPhone(v.parent)}?text=${encodeURIComponent(waText(v))}`;
 
@@ -220,7 +219,7 @@ async function loadReports() {
   const r = await api('admin', { pass: PASS, op: 'reports', date: day });
   if (day !== $('#repDate').value) return; // غيّر المعلم التاريخ أثناء التحميل
   if (!r.ok || !r.reports) { box.innerHTML = `<div class="empty">${esc(r.error || 'حدّث سكربت جوجل أولًا لتعمل التقارير')}</div>`; return; }
-  const L = [{ name: '📊 التقرير المجمع (لك وحدك)', text: r.summary, all: true }, ...r.reports.map(x => genderReport(x, DATA.students.find(s => s.phone === x.phone)))], ic = { ok: '✅', mid: '⏳', no: '💤' };
+  const L = [{ name: '📊 التقرير المجمع (لك وحدك)', text: r.summary, all: true }, ...r.reports.map(x => genderReport(x, DATA.students.find(s => s.phone === x.phone), r.date === prevDay(dayKey()) ? 'بالأمس' : 'في ذلك اليوم'))], ic = { ok: '✅', mid: '⏳', no: '💤' };
   box.innerHTML = L.map((x, i) => `<details class="rep"><summary>${x.all ? '' : ic[x.state] + ' '}${esc(x.name)} <span data-d="${i}"></span></summary>${x.card ? `<div data-img="${i}"></div>` : ''}<pre>${esc(x.text)}</pre></details>
     <div class="act" style="margin-top:6px">${x.all ? '' : `<button class="wa" data-s="${i}">إرسال الصورة</button><button data-w="${i}">إرسال الأخطاء</button>`}<button data-c="${i}">نسخ</button></div>`).join('');
   const img = {}, card = i => img[i] ||= drawCard(L[i].card); // تُرسم الصورة عند طلبها فقط

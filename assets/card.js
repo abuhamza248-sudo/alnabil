@@ -33,7 +33,7 @@ async function drawCard(c) {
   if (c.q) {
     const w = put(ar(c.pct), R + 6, 490, 700, 180, '#fff');
     put('٪', R - w - 8, 490, 500, 88, GOLD);
-  } else put('لم يتدرب', R, 460, 700, 84, '#fff');
+  } else put(c.f ? 'لم تتدرب' : 'لم يتدرب', R, 460, 700, 84, '#fff');
   put(c.label, 540, 384, 700, 46, GOLD);
   const n = wrap(ar(c.diff), 540, 432, 500, 29, 42, 468, '#fff', 2);
   wrap(ar(c.head), 540, 432 + n * 42, 400, 29, 42, 468, '#DCE8F5', 3 - n + 1);
@@ -64,19 +64,19 @@ async function drawCard(c) {
 
   // أرقام اليوم
   const cell = (px, big, small, cap) => { const w = put(big, px, 962, 700, 62, NAVY); put(small, px - w - 14, 962, 500, 30, MUT); put(cap, px, 1010, 500, 25, MUT); };
-  if (c.tests) cell(R, ar(c.tests.done), `من ${ar(c.tests.need)}`, 'اختبارات أنجزها');
-  else cell(R, ar(c.q), c.need ? `من ${ar(c.need)}` : 'سؤالًا', c.need ? 'سؤالًا حلّها' : 'حلّها اليوم');
+  if (c.tests) cell(R, ar(c.tests.done), `من ${ar(c.tests.need)}`, c.f ? 'اختبارات أنجزتها' : 'اختبارات أنجزها');
+  else cell(R, ar(c.q), c.need ? `من ${ar(c.need)}` : 'سؤالًا', c.need ? (c.f ? 'سؤالًا حلّتها' : 'سؤالًا حلّها') : (c.f ? 'حلّتها اليوم' : 'حلّها اليوم'));
   cell(674, c.q ? ar(c.ok) : '–', c.q ? `صح، ${ar(c.q - c.ok)} خطأ` : '', c.q ? `نسبة الخطأ ${ar(100 - c.pct)}٪` : 'لا إجابات');
-  cell(362, c.fixDue ? ar(c.fixed) : '–', c.fixDue ? `من ${ar(c.fixDue)}` : '', c.fixDue ? `أخطاء صحّحها (${ar(Math.round(c.fixed / c.fixDue * 100))}٪)` : 'لا مراجعة مستحقة');
+  cell(362, c.fixDue ? ar(c.fixed) : '–', c.fixDue ? `من ${ar(c.fixDue)}` : '', c.fixDue ? `أخطاء ${c.f ? 'صحّحتها' : 'صحّحها'} (${ar(Math.round(c.fixed / c.fixDue * 100))}٪)` : 'لا مراجعة مستحقة');
   x.fillStyle = '#E3E1D9'; [694, 382].forEach(v => x.fillRect(v, 904, 2, 110)); x.fillRect(L, 1046, R - L, 2);
   const pair = (px, k, v, col) => { const w = put(k + ' ', px, 1100, 500, 26, MUT); put(v, px - w, 1100, 700, 27, col); };
   pair(R, 'النسبة الكلية', c.all == null ? '–' : ar(c.all) + '٪', NAVY);
   pair(674, 'التزام متتالٍ', !c.streak ? 'يبدأ اليوم' : c.streak === 1 ? 'يوم واحد' : c.streak === 2 ? 'يومان' : `${ar(c.streak)} ${c.streak < 11 ? 'أيام' : 'يومًا'}`, NAVY);
-  pair(362, 'ركّز على', c.focus || 'الاستمرار', '#C93437');
+  pair(362, 'التركيز على', c.focus || 'الاستمرار', '#C93437');
 
   // رسالة ولي الأمر
   x.fillStyle = '#F6EFDD'; x.fillRect(0, 1140, W, 210);
-  put('ولي الأمر الكريم', R, 1204, 700, 36, NAVY);
+  put(c.to || 'ولي الأمر الكريم', R, 1204, 700, fit(c.to || '', 700, 36, 620), NAVY);
   wrap(c.parent, R, 1262, 500, 30, 46, R - L, '#1F3B60', 2);
   put(c.sign, L, 1204, 500, 23, '#6E6856', 'left');
   return new Promise(r => cv.toBlob(r, 'image/jpeg', .74));

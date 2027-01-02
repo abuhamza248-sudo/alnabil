@@ -50,7 +50,16 @@
       <div class="ring" id="ring"><div><span><b id="ringV">٠٪</b><small>خطة اليوم</small></span></div></div>
     </div></div>
 
+    <div class="tile" style="margin-top:14px;text-align:center;line-height:1.9">
+      <div style="font-weight:700;font-size:18px">🌟 هدفنا: ألا تمرّ ٢٤ ساعة بلا حل</div>
+      <div>كل يوم إنجازٍ يقرّبك من درجتك بإذن الله، وكل يوم يفوت يؤخّر خطتك.</div>
+      <div>قليلٌ دائم خيرٌ من كثيرٍ منقطع.. وخطة اليوم في انتظارك.</div>
+      <div id="dayMsg" style="font-weight:700;margin-top:6px;color:var(--coral)"></div>
+    </div>
+    <div id="todayBox"></div>
+
     <div class="doors">
+      <button class="door hide" id="openLate" style="--c:var(--coral)"><span class="emo">⏰</span><span class="nm">المتأخرات<small id="lateSub"></small></span><b id="lateN">٠</b></button>
       <button class="door" id="goFound" style="--c:var(--sky)"><span class="emo">🧱</span><span class="nm">مرحلة التأسيس<small>(كل نوع أسئلة على حدة)</small></span></button>
       <button class="door" id="goMaster" style="--c:var(--gold)"><span class="emo">🎓</span><span class="nm">اختبارات أقسام الطلاب<small>(الماستر كورس)</small></span></button>
       <button class="door" id="openMiss" style="--c:var(--coral)"><span class="emo">📒</span><span class="nm">اختبر أخطائي<small id="missSub"></small></span><b id="missN">٠</b></button>
@@ -97,7 +106,7 @@
 </section>
 
 <script src="assets/config.js?v=20261227j"></script>
-<script src="assets/core.js?v=20261227j"></script>
+<script src="assets/core.js?v=20270102a"></script>
 <script>
 const V = '20261227j';
 let ME = null, TESTS = [];
@@ -142,6 +151,41 @@ async function enter() {
   // تحديث صامت من الخادم مرة واحدة عند فتح اللوحة
   api('login', { phone: ME.student.phone }).then(r => { if (r.ok) { ME = r; localStorage.setItem('nabil_me', JSON.stringify(r)); if (AT === 'home') render(); } else if (!r.offline && !SERVER_ERR(r)) { $('#logout').click(); toast(r.error, 5000); } });
 }
+/* ---------- مطلوب اليوم والمتأخرات ---------- */
+/* كل اختبارات نوع بالترتيب */
+function unitsOf(k) {
+  const L = k === 'single' || k === 'group' ? byGroup('master') : byGroup('found').filter(t => k === 'found' || t.id === 'qudrat-' + k);
+  return L.flatMap(t => k === 'group' ? [{ t, u: -1, c: t.count }] : t.list.map((x, u) => ({ t, u, c: x[1] })));
+}
+/* يوزع الاختبارات التي لم تُحل: مطلوب اليوم أولًا ثم المتأخرات */
+function tasks() {
+  const P = ME.plan, res = ME.results || [], out = { today: [], late: [], left: [], lateN: 0 };
+  if (!byTests(P)) return out;
+  const C = planCount(res), day = C.days[dayKey()] || {}, late = lateOf(res, P, dayKey());
+  out.lateN = lateSum(late);
+  PLAN_KEYS.filter(([k]) => +P[k] > 0).forEach(([k, label]) => {
+    const seen = C.seen[k] || {}, open = unitsOf(k).filter(x => !seen[x.t.id + '|' + runTitle(x.t, x.u)]);
+    const now = Math.max(0, +P[k] - (day[k] || 0)), debt = late.find(x => x.key === k)?.n || 0;
+    out.today.push(...open.slice(0, now).map(x => ({ ...x, label })));
+    out.late.push(...open.slice(now, now + debt).map(x => ({ ...x, label })));
+    if (open.length) out.left.push(`${label} ${ar(open.length)}`);
+  });
+  return out;
+}
+const taskRows = (L, best) => `<div class="units">${L.map((x, i) => unitRow(x.t, x.u, ar(i + 1), `${x.label}: ${x.u < 0 ? x.t.title : x.t.list[x.u][0]}`, x.c, best)).join('')}</div>`;
+function drawTasks(today) {
+  const P = ME.plan;
+  $('#dayMsg').textContent = !P ? '' : today.met ? 'ما شاء الله، يومك لم يضِع 🌟' : today.tests ? 'باقي القليل ليكتمل يومك.' : 'لم يبدأ إنجاز اليوم، والبداية الآن.';
+  const n = lateSum(lateOf(ME.results || [], P, dayKey()));
+  $('#openLate').classList.toggle('hide', !n); $('#lateN').textContent = ar(n); $('#lateSub').textContent = 'اضغط لتحلها';
+  if (!byTests(P) || !TESTS.length) { $('#todayBox').innerHTML = ''; if (byTests(P)) loadIndex().then(() => { if (TESTS.length && AT === 'home') drawTasks(today); }); return; }
+  const T = tasks();
+  $('#todayBox').innerHTML = `<h3 class="sec">مطلوب اليوم</h3>${T.today.length ? taskRows(T.today, bestMap()) : '<div class="empty">أتممت اختبارات اليوم، وإن أردت الزيادة فالأبواب مفتوحة 🌟</div>'}
+    ${T.left.length ? `<p class="hint">الباقي عليك من اختبارات المنصة: ${T.left.join(' • ')}</p>` : ''}`;
+}
+$('#todayBox').onclick = e => { const b = e.target.closest('[data-run]'); if (!b) return; const [id, u] = b.dataset.run.split('|'); openTest(byId(id), +u); };
+$('#openLate').onclick = () => go('lib:late');
+
 function render() {
   const S = summarize(ME.results || [], ME.plan), P = ME.plan;
   $('#today').textContent = fmtDay(dayKey());
@@ -163,6 +207,7 @@ function render() {
     pct = S.today.tests ? 100 : 0;
     $('#planTitle').textContent = 'لم يحدد المعلم خطتك بعد. ابدأ بأي اختبار.'; $('#planLine').innerHTML = ''; $('#planNote').textContent = '';
   }
+  drawTasks(S.today);
   requestAnimationFrame(() => $('#ring').style.setProperty('--p', pct));
   $('#ringV').textContent = ar(pct) + '٪';
   $('#sAvg').innerHTML = S.questions ? ar(S.avg) + '<small>٪</small>' : '–';
@@ -219,7 +264,11 @@ async function openLib(p) {
   }
   const best = bestMap(), M = byGroup('master'), A = byGroup('annex');
   const cards = h => `<div class="lib">${h}</div>`;
-  if (p === 'found') {
+  if (p === 'late') {
+    const T = tasks();
+    title('المتأخرات');
+    L.innerHTML = T.late.length ? `<p class="hint">متأخراتك ${ar(T.lateN)}. أنجز مطلوب اليوم أولًا، ثم حلها بالترتيب.</p>${taskRows(T.late, best)}` : '<div class="empty" style="margin-top:18px">لا متأخرات عليك، ما شاء الله 🌟</div>';
+  } else if (p === 'found') {
     title('مرحلة التأسيس');
     L.innerHTML = `<p class="hint">ابدأ بالقسم الذي تحتاجه، وتدرّب على نوع واحد من الأسئلة حتى تتقنه.</p>` +
       cards(byGroup('found').map(t => card(`data-go="${t.id}"`, t.color, t.icon, esc(t.title), `${ar(t.count)} سؤال • ${ar(t.units)} وحدة`)).join(''));

@@ -102,8 +102,8 @@ dialog textarea{min-height:110px;direction:rtl}
 
 <dialog id="dEr">
   <h4 id="erWho">الأخطاء</h4>
-  <label>اليوم</label><input type="date" id="erDate">
-  <pre id="erText" style="white-space:pre-wrap;font:inherit;font-size:14px;margin:10px 0;max-height:52vh;overflow:auto"></pre>
+  <p class="pn">كل الأيام، الأحدث أولًا</p>
+  <pre id="erText" style="white-space:pre-wrap;font:inherit;font-size:14px;margin:10px 0;max-height:56vh;overflow:auto"></pre>
   <div class="row"><button class="btn l" id="erEnd">إغلاق</button><button class="btn" id="erCopy">نسخ</button></div>
 </dialog>
 
@@ -111,7 +111,12 @@ dialog textarea{min-height:110px;direction:rtl}
   <h4 id="planWho">خطة الطالب</h4>
   <p class="pn">عدد الاختبارات المطلوبة كل يوم. اكتب ٠ لما لا تريده.</p>
   <p class="pn" id="planOld"></p>
-  <div class="pk"><span>مرحلة التأسيس<small>كل اختبار نوع واحد: تناظر أو إكمال أو غيرهما</small></span><input name="found" type="number" min="0" max="50" inputmode="numeric" required aria-label="عدد اختبارات التأسيس"></div>
+  <div class="pk"><span>التناظر اللفظي<small>تأسيس: عدد الوحدات يوميًا</small></span><input name="tanazor" type="number" min="0" max="50" inputmode="numeric" required aria-label="عدد اختبارات التناظر اللفظي"></div>
+  <div class="pk"><span>إكمال الجمل<small>تأسيس: عدد الوحدات يوميًا</small></span><input name="ikmal" type="number" min="0" max="50" inputmode="numeric" required aria-label="عدد اختبارات إكمال الجمل"></div>
+  <div class="pk"><span>الخطأ السياقي<small>تأسيس: عدد الوحدات يوميًا</small></span><input name="khata" type="number" min="0" max="50" inputmode="numeric" required aria-label="عدد اختبارات الخطأ السياقي"></div>
+  <div class="pk"><span>المفردة الشاذة<small>تأسيس: عدد الوحدات يوميًا</small></span><input name="shaz" type="number" min="0" max="50" inputmode="numeric" required aria-label="عدد اختبارات المفردة الشاذة"></div>
+  <div class="pk"><span>استيعاب المقروء<small>تأسيس: عدد الوحدات يوميًا</small></span><input name="istiab" type="number" min="0" max="50" inputmode="numeric" required aria-label="عدد اختبارات استيعاب المقروء"></div>
+  <div class="pk"><span>تأسيس من أي نوع<small>اتركه ٠ إن حددت الأنواع أعلاه</small></span><input name="found" type="number" min="0" max="50" inputmode="numeric" required aria-label="عدد اختبارات التأسيس"></div>
   <div class="pk"><span>أقسام الطلاب: منفردة<small>كل قسم وحده، نحو ١١ سؤالًا</small></span><input name="single" type="number" min="0" max="50" inputmode="numeric" required aria-label="عدد الاختبارات المنفردة"></div>
   <div class="pk"><span>أقسام الطلاب: مجمعة<small>كل ١٠ أقسام معًا، نحو ١١٠ أسئلة</small></span><input name="group" type="number" min="0" max="50" inputmode="numeric" required aria-label="عدد الاختبارات المجمعة"></div>
   <label>النسبة المطلوبة (٪)</label><input name="targetPct" type="number" min="0" max="100" required>
@@ -132,9 +137,9 @@ dialog textarea{min-height:110px;direction:rtl}
 </form></dialog>
 
 <script src="assets/config.js?v=20261227j"></script>
-<script src="assets/core.js?v=20261227j"></script>
-<script src="assets/gender.js?v=20261229g"></script>
-<script src="assets/card.js?v=20261229d"></script>
+<script src="assets/core.js?v=20270102a"></script>
+<script src="assets/gender.js?v=20270102a"></script>
+<script src="assets/card.js?v=20270102a"></script>
 <script>
 let PASS = sessionStorage.getItem('nabil_pass') || '', DATA = null, VIEW = [];
 if (DEMO) $('#demoNote').innerHTML = `<span class="badge-demo">وضع التجربة • كلمة المرور: ${CFG.DEMO_ADMIN_PASS}</span>`;
@@ -159,7 +164,7 @@ function build() {
     const S = summarize(res, s.plan);
     const state = s.status !== 'مفعل' ? 'off' : S.today.met ? 'ok' : S.today.tests ? 'mid' : 'no';
     const last = res.length ? res[res.length - 1] : null;
-    return { ...s, S, state, last };
+    return { ...s, S, state, last, late: lateOf(res, s.plan, today) };
   });
   const act = VIEW.filter(v => v.state !== 'off');
   const cnt = k => act.filter(v => v.state === k).length;
@@ -188,11 +193,11 @@ function table() {
     .map(v => { const P = v.plan, t = v.S.today, w = v.S.cats[0];
       return `<tr>
       <td>${esc(v.name)}<small dir="ltr" style="text-align:right">${v.phone}</small></td>
-      <td><span class="st ${L[v.state][0]}">${L[v.state][1]}</span><small>${byTests(P) ? planParts(t, P).map(x => `${x.label} ${ar(x.done)}/${ar(x.need)}`).join(' • ') + ` • ${ar(t.pct)}٪` : P ? `${ar(t.q)}/${ar(P.dailyQuestions)} سؤال • ${ar(t.pct)}٪` : 'بلا خطة'}</small>${P ? `<div class="mini"><i style="width:${byTests(P) ? planSum(t, P).done / planSum(t, P).need * 100 : Math.min(100, t.q / (P.dailyQuestions || 1) * 100)}%"></i></div>` : ''}</td>
+      <td><span class="st ${L[v.state][0]}">${L[v.state][1]}</span><small>${byTests(P) ? planParts(t, P).map(x => `${x.label} ${ar(x.done)}/${ar(x.need)}`).join(' • ') + ` • ${ar(t.pct)}٪` : P ? `${ar(t.q)}/${ar(P.dailyQuestions)} سؤال • ${ar(t.pct)}٪` : 'بلا خطة'}${lateSum(v.late) ? ` • ⏰ متأخرات ${ar(lateSum(v.late))}` : ''}</small>${P ? `<div class="mini"><i style="width:${byTests(P) ? planSum(t, P).done / planSum(t, P).need * 100 : Math.min(100, t.q / (P.dailyQuestions || 1) * 100)}%"></i></div>` : ''}</td>
       <td>🔥 ${ar(v.S.streak)}<small>${v.last ? 'آخر نشاط ' + v.last.date : 'لا نشاط'}</small></td>
       <td>${v.S.questions ? ar(v.S.avg) + '٪' : '–'}<small>${w && w.pct < 70 ? 'ضعف: ' + esc(w.k) : ''}</small></td>
       <td><div class="act">
-        <button data-er="${v.phone}">❌ الأخطاء</button>
+        <button data-er="${v.phone}">❌ كل الأخطاء</button>
         <button data-a="plan" data-p="${v.phone}">📋 خطة</button>
         ${v.parent ? `<a class="wa" target="_blank" rel="noopener" href="${waLink(v)}">واتساب</a>` : ''}
         <button data-g="${v.phone}" title="اضغط للتبديل">${isGirl(v) ? '👧 طالبة' : '👦 طالب'}</button>
@@ -250,29 +255,29 @@ async function loadReports() {
     $(`[data-d="${i}"]`, box).textContent = '📤';
   };
 }
-/* أخطاء طالب واحد في يوم واحد، تُستخرج من تقرير ذلك اليوم */
+/* كل أخطاء طالب واحد، مقسمة بالأيام */
 let erPhone, erSeq = 0;
 async function loadErrors() {
-  const day = $('#erDate').value, box = $('#erText'), seq = ++erSeq;
+  const box = $('#erText'), seq = ++erSeq;
   $('#erCopy').disabled = true; box.textContent = 'جارٍ التحميل…';
-  const r = await api('admin', { pass: PASS, op: 'reports', date: day });
-  if (seq !== erSeq) return; // غيّر المعلم الطالب أو اليوم أثناء التحميل
-  if (!r.ok || !r.reports) return box.textContent = r.error || 'تعذر جلب الأخطاء';
-  const x = r.reports.find(y => y.phone === erPhone);
-  if (!x) return box.textContent = 'لا تقرير لهذا الطالب (تأكد أنه مفعّل)';
-  const i = x.text.indexOf('📌 ');
-  if (i < 0) return box.textContent = x.card && !x.card.q ? 'لم يتدرب في هذا اليوم.' : 'لا أخطاء في هذا اليوم 🌟';
-  box.textContent = x.text.slice(i).split(/\n(?=📚 في|👨‍👦)/)[0].trim();
-  $('#erCopy').disabled = false;
+  const r = await api('admin', { pass: PASS, op: 'errors', phone: erPhone });
+  if (seq !== erSeq) return; // غيّر المعلم الطالب أثناء التحميل
+  if (!r.ok || !r.events) return box.textContent = r.error || (DEMO ? 'الأخطاء تظهر بعد ربط المنصة بجوجل شيت' : 'لم يصل تحديث الخادم بعد. أعد المحاولة بعد ٥ دقائق.');
+  const days = {}; r.events.forEach(e => (days[e.date] ||= {})[e.h] = e); // المكرر في اليوم مرة واحدة
+  const today = dayKey(), head = k => (k === today ? '🔴 اليوم — ' : k === prevDay(today) ? 'أمس — ' : '') + fmtDay(k);
+  const out = Object.keys(days).sort().reverse().map(k => { const L = Object.values(days[k]);
+    return `━━━ ${head(k)} (${ar(L.length)}) ━━━\n\n` + L.map((e, i) => `${ar(i + 1)}) [${e.kind}] ${e.q.trim()}\nاختار: ${e.chose.trim()} ❌\nالصحيح: ${e.right.trim()} ✅` + (e.why.trim() ? `\n💡 ${e.why.trim()}` : '')).join('\n\n'); });
+  if (!days[today]) out.unshift('🔴 اليوم: لا أخطاء مسجلة');
+  box.textContent = out.join('\n\n');
+  $('#erCopy').disabled = !r.events.length;
 }
 $('#rows').addEventListener('click', e => {
   const b = e.target.closest('[data-er]'); if (!b) return;
   erPhone = b.dataset.er; $('#erWho').textContent = 'أخطاء ' + VIEW.find(v => v.phone === erPhone).name;
-  $('#erDate').value = $('#erDate').max = dayKey(); $('#dEr').showModal(); loadErrors();
+  $('#dEr').showModal(); loadErrors();
 });
-$('#erDate').onchange = loadErrors;
 $('#erEnd').onclick = () => $('#dEr').close();
-$('#erCopy').onclick = async () => toast(await copyText($('#erWho').textContent + ' — ' + $('#erDate').value + '\n\n' + $('#erText').textContent) ? '✅ نُسخت الأخطاء' : 'تعذر النسخ');
+$('#erCopy').onclick = async () => toast(await copyText($('#erWho').textContent + '\n\n' + $('#erText').textContent) ? '✅ نُسخت الأخطاء' : 'تعذر النسخ');
 
 $('#repBtn').onclick = () => { $('#repDate').value = prevDay(dayKey()); $('#repDate').max = dayKey(); $('#dRep').showModal(); loadReports(); };
 $('#repDate').onchange = loadReports;
@@ -294,7 +299,10 @@ $('#rows').onclick = async e => {
 $('#planForm').onsubmit = e => { const F = e.target; if (e.submitter?.value === 'ok' && !PLAN_KEYS.some(([k]) => +F[k].value > 0)) { e.preventDefault(); toast('اكتب عدد الاختبارات في خانة واحدة على الأقل'); } };
 $('#dPlan').onclose = async () => {
   if ($('#dPlan').returnValue !== 'ok') return;
-  const F = $('#planForm'), plan = { dailyQuestions: 0, found: +F.found.value, single: +F.single.value, group: +F.group.value, targetPct: +F.targetPct.value, focus: F.focus.value, note: F.note.value };
+  const F = $('#planForm'), plan = { dailyQuestions: 0, targetPct: +F.targetPct.value, focus: F.focus.value, note: F.note.value };
+  PLAN_KEYS.forEach(([k]) => plan[k] = +F[k].value || 0);
+  if (['tanazor', 'ikmal', 'khata', 'shaz', 'istiab'].some(k => plan[k])) plan.found = 0; // الأنواع المحددة تغني عن «أي نوع»
+  if (!DATA.typePlans && ['tanazor', 'ikmal', 'khata', 'shaz', 'istiab'].some(k => plan[k])) return toast('لم يصل تحديث الخادم بعد: حدّث الصفحة بعد ٥ دقائق ثم احفظ الخطة', 7000);
   const who = F.all.checked ? VIEW.filter(v => v.status === 'مفعل').map(v => v.phone) : [F.dataset.p];
   let ok = 0; for (const p of who) if (await op({ op: 'setPlan', phone: p, ...plan })) ok++;
   if (ok) toast(`✅ حُفظت الخطة لـ ${ar(ok)} طالب`);

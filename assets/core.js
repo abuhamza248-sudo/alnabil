@@ -28,19 +28,50 @@ const SECTIONS = { qudrat: 'القدرات', critical: 'التفكير النا�
 
 /* ===== حساب الإنجاز (نفس منطق السكربت في جوجل) ===== */
 /* خطة بعدد الاختبارات: تأسيس، ومنفردة (القسم وحده)، ومجمعة (كل ١٠ أقسام). إعادة الاختبار نفسه في اليوم تُحسب مرة واحدة */
-const PLAN_KEYS = [['found', 'التأسيس'], ['single', 'المنفردة'], ['group', 'المجمعة']];
-function testType(x) {
+const PLAN_START = '2027-01-02'; // من هذا اليوم تُحسب المتأخرات، ولا يُحسب الاختبار المعاد
+/* المفتاح، الاسم، عدد الاختبارات الموجودة من هذا النوع */
+const PLAN_KEYS = [['found', 'التأسيس', 165], ['tanazor', 'التناظر', 42], ['ikmal', 'الإكمال', 25], ['khata', 'الخطأ السياقي', 25], ['shaz', 'المفردة الشاذة', 8], ['istiab', 'الاستيعاب', 65], ['single', 'المنفردة', 233], ['group', 'المجمعة', 24]];
+const planTotal = t => (PLAN_KEYS.filter(k => k[0] === t)[0] || [0, 0, 1e9])[2];
+function typesOf(x) {
   const id = String(x.testId || '');
-  return id.indexOf('qudrat-') === 0 ? 'found' : id.indexOf('combined-') === 0 ? (String(x.title || '').indexOf(' — ') < 0 ? 'group' : 'single') : '';
+  if (id.indexOf('qudrat-') === 0) return ['found', id.slice(7)];
+  return id.indexOf('combined-') === 0 ? [String(x.title || '').indexOf(' — ') < 0 ? 'group' : 'single'] : [];
 }
+/** ما أُنجز كل يوم من كل نوع، وما حُل في الدورة الحالية (تبدأ دورة جديدة بعد إنهاء النوع كله) */
+function planCount(results) {
+  const days = {}, seen = {}, size = {}, once = {};
+  results.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).forEach(x => {
+    const unit = x.testId + '|' + x.title;
+    typesOf(x).forEach(t => {
+      const key = x.date + '|' + t + '|' + unit; if (once[key]) return; once[key] = 1;
+      if (!seen[t]) { seen[t] = {}; size[t] = 0; }
+      if (seen[t][unit] && x.date >= PLAN_START) return;
+      if (!seen[t][unit]) { seen[t][unit] = 1; if (++size[t] >= planTotal(t)) { seen[t] = {}; size[t] = 0; } }
+      if (!days[x.date]) days[x.date] = {};
+      days[x.date][t] = (days[x.date][t] || 0) + 1;
+    });
+  });
+  return { days: days, seen: seen };
+}
+/** المتأخرات: نقص كل يوم منذ البداية يتراكم، وما زاد عن مطلوب اليوم يسدده */
+function lateOf(results, plan, today) {
+  if (!byTests(plan)) return [];
+  const days = planCount(results).days, since = plan.since > PLAN_START ? plan.since : PLAN_START;
+  return PLAN_KEYS.filter(k => +plan[k[0]] > 0).map(k => {
+    const need = +plan[k[0]], done = d => (days[d] || {})[k[0]] || 0; let debt = 0;
+    for (let t = Date.parse(since + 'T12:00:00Z'), d = since; d < today; t += 864e5, d = new Date(t).toISOString().slice(0, 10)) debt = Math.max(0, debt + need - done(d));
+    return { key: k[0], label: k[1], n: Math.max(0, debt - Math.max(0, done(today) - need)) };
+  }).filter(x => x.n);
+}
+const lateSum = L => L.reduce((a, x) => a + x.n, 0);
 function byTests(plan) { return !!plan && PLAN_KEYS.some(k => +plan[k[0]] > 0); }
 function planParts(st, plan) { return PLAN_KEYS.filter(k => +plan[k[0]] > 0).map(k => ({ label: k[1], need: +plan[k[0]], done: st.n[k[0]] })); }
 function planSum(st, plan) { const p = planParts(st, plan); return { done: p.reduce((a, x) => a + Math.min(x.done, x.need), 0), need: p.reduce((a, x) => a + x.need, 0) }; }
 function dayStats(results, k) {
   const r = results.filter(x => x.date === k);
   const q = r.reduce((a, x) => a + +x.total, 0), c = r.reduce((a, x) => a + +x.correct, 0);
-  const seen = {}, n = { found: 0, single: 0, group: 0 };
-  r.forEach(x => { const t = testType(x), key = x.testId + '|' + x.title; if (t && !seen[key]) { seen[key] = 1; n[t]++; } });
+  const day = planCount(results).days[k] || {}, n = {};
+  PLAN_KEYS.forEach(p => n[p[0]] = day[p[0]] || 0);
   return { n, tests: r.length, q, correct: c, pct: q ? Math.round(c / q * 100) : 0 };
 }
 function metPlan(st, plan) {
@@ -115,10 +146,11 @@ const Demo = {
     } else if (d.op === 'setStatus') {
       const s = db.students.find(x => x.phone === d.phone); if (s) s.status = d.status;
     } else if (d.op === 'setPlan') {
-      db.plans[d.phone] = { dailyQuestions: +d.dailyQuestions || 0, found: +d.found || 0, single: +d.single || 0, group: +d.group || 0, targetPct: +d.targetPct, focus: d.focus, note: d.note };
+      db.plans[d.phone] = { dailyQuestions: +d.dailyQuestions || 0, targetPct: +d.targetPct, focus: d.focus, note: d.note, since: db.plans[d.phone]?.since || dayKey() };
+      PLAN_KEYS.forEach(([k]) => db.plans[d.phone][k] = +d[k] || 0);
     }
     DemoDB.set(db);
-    return { ok: true, testPlans: true, date: dayKey(), students: db.students.map(s => ({ ...s, plan: db.plans[s.phone] || null })), results: db.results };
+    return { ok: true, testPlans: true, typePlans: true, date: dayKey(), students: db.students.map(s => ({ ...s, plan: db.plans[s.phone] || null })), results: db.results };
   }
 };
 
